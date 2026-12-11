@@ -80,6 +80,16 @@ def test_restatement_found_later_is_new_and_raised(con):
     assert "120 -> 125" in detail and "k25a" in detail
 
 
+def test_a_newly_tracked_concept_brings_its_past_without_alerts(con):
+    # a concept added to the definitions later: its old revisions were not detected now, so no issue is raised
+    only_revenue = {"facts": {"us-gaap": {"Revenues": BASE["facts"]["us-gaap"]["Revenues"]}}}
+    merge_fact_history(con, CIK, only_revenue, now=datetime(2026, 3, 1))
+    r = merge_fact_history(con, CIK, BASE, now=datetime(2026, 3, 2))
+    assert r["new_revisions"] == [] and not r["first_load"]
+    assert con.execute("SELECT count(*) FROM xbrl_fact_history WHERE concept = 'Assets' AND change_type = 'revision'"
+                       ).fetchone()[0] == 1   # the history is kept, it just isn't news
+
+
 def test_version_no_longer_listed_by_sec_is_kept_and_marked(con):
     merge_fact_history(con, CIK, BASE, now=datetime(2026, 3, 1))
     withdrawn = copy.deepcopy(BASE)

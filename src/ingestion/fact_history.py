@@ -88,14 +88,17 @@ def merge_fact_history(con, cik: str, company_facts: dict, now: datetime | None 
     Facts changes nothing. A version is identified by its key plus the filing that first reported it."""
     now = utc_naive(now or datetime.now(timezone.utc))
     incoming = versions_from_facts(cik, company_facts)
-    first_load = con.execute("SELECT count(*) FROM xbrl_fact_history WHERE cik = ?", [cik]).fetchone()[0] == 0
+    # a revision is news only for a concept already tracked for this company: a concept newly added to the
+    # definitions brings its whole past with it, which was not detected now
+    known = {c for (c,) in con.execute("SELECT DISTINCT concept FROM xbrl_fact_history WHERE cik = ?", [cik]).fetchall()}
+    first_load = not known
     existing = dict(con.execute(
         "SELECT version_id, detected_at FROM xbrl_fact_history WHERE cik = ? AND removed_from_source_at IS NULL",
         [cik]).fetchall())
     rows, new_revisions = [], []
     for v in incoming:
         detected = existing.pop(v["version_id"], None)
-        if detected is None and v["change_type"] == "revision" and not first_load:
+        if detected is None and v["change_type"] == "revision" and v["concept"] in known:
             new_revisions.append(v)
         rows.append({**v, "detected_at": detected or now, "removed_from_source_at": None})
     con.execute("BEGIN TRANSACTION")
