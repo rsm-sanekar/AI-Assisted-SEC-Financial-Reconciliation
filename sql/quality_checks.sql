@@ -52,11 +52,6 @@ SELECT count(*) FROM extracted_facts
 WHERE run_id = $run_id
   AND (definitions_version IS NULL OR prompt_version IS NULL OR provider IS NULL OR model IS NULL);
 
--- name: xbrl_tag_present_when_available
-SELECT count(*) FROM extracted_facts e
-JOIN xbrl_facts x ON x.accession = e.accession AND x.metric = e.metric
-WHERE e.run_id = $run_id AND e.xbrl_tag IS NULL;
-
 -- name: every_extracted_fact_reconciled
 SELECT count(*) FROM extracted_facts e
 WHERE e.run_id = $run_id

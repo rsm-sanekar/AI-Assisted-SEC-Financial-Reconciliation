@@ -29,7 +29,7 @@ flowchart LR
     RULES --> REV[Human review]
     AGT -->|citations verified| REV
     CHK --> ONT[Ontology<br/>mappings, semantic facts]
-    ONT --> QG[Quality gate<br/>17 SQL checks]
+    ONT --> QG[Quality gate<br/>16 SQL checks]
     QG --> LAKE[(S3 lake<br/>bronze / silver / gold)]
     LAKE --> ATH[Glue + Athena]
     QG --> MON[Monitor<br/>email alerts]
@@ -87,7 +87,7 @@ The reconciliation grid comes from the metric definitions, so every filing gets 
 
 **5. Ontology and semantic layer.** `reference_data/ontology.yaml` defines each metric's statement, period type, sign and usual yearly change, the extra concepts the checks need, and every relationship between them. From evidence (the model quoted a line, the company tagged it with a concept, and the value matched XBRL) the pipeline learns which concept and printed label each company uses per metric, accepting a mapping once it holds in two filings; a person can accept or reject any mapping in `company_mappings.yaml`. `semantic_facts` then gives one row per company, metric and period with restatements applied, which the peer comparison and Ask read.
 
-**6. Quality gate.** 17 SQL checks with severities, only for what the code and schema don't already guarantee (currency and scale, quotes found in the filing and in their cited chunk, lineage, every value reconciled, every flagged row investigated, among others); an error stops the run before evaluation and publishing.
+**6. Quality gate.** 16 SQL checks with severities, only for what the code and schema don't already guarantee (currency and scale, quotes found in the filing and in their cited chunk, lineage, every value reconciled, every flagged row investigated, among others); an error stops the run before evaluation and publishing.
 
 **7. Lake.** `publish` writes raw filings to an add-only bronze layer and 30 tables to silver and gold as ZSTD Parquet, partitioned by CIK or run. It is incremental by content: a partition is rewritten only when an md5 of its schema and rows changes, so a re-publish with nothing new uploads nothing. Glue tables are defined from the Parquet schema itself, and the same quality checks then run on Athena and must match DuckDB.
 
