@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='ASCII'?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
+      xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
+      xmlns:iso4217="http://www.xbrl.org/2003/iso4217" xmlns:us-gaap="http://fasb.org/us-gaap/2025"
+      xmlns:acme="http://acme.example.com/20251231" xmlns:srt="http://fasb.org/srt/2025"
+      xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2020-02-12"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<head><title>ACME 10-K</title></head>
+<body>
+<div style="display:none">
+<ix:header>
+  <ix:hidden>
+    <ix:nonFraction name="acme:HiddenAmount" contextRef="c-1" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">12</ix:nonFraction>
+  </ix:hidden>
+  <ix:resources>
+    <xbrli:context id="c-1"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000000001</xbrli:identifier></xbrli:entity>
+      <xbrli:period><xbrli:startDate>2025-01-01</xbrli:startDate><xbrli:endDate>2025-12-31</xbrli:endDate></xbrli:period></xbrli:context>
+    <xbrli:context id="c-2"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000000001</xbrli:identifier></xbrli:entity>
+      <xbrli:period><xbrli:startDate>2024-01-01</xbrli:startDate><xbrli:endDate>2024-12-31</xbrli:endDate></xbrli:period></xbrli:context>
+    <xbrli:context id="c-3"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000000001</xbrli:identifier></xbrli:entity>
+      <xbrli:period><xbrli:instant>2025-12-31</xbrli:instant></xbrli:period></xbrli:context>
+    <xbrli:context id="c-4"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000000001</xbrli:identifier></xbrli:entity>
+      <xbrli:period><xbrli:instant>2024-12-31</xbrli:instant></xbrli:period></xbrli:context>
+    <xbrli:context id="c-5"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000000001</xbrli:identifier>
+      <xbrli:segment><xbrldi:explicitMember dimension="srt:ProductOrServiceAxis">acme:AutomotiveMember</xbrldi:explicitMember></xbrli:segment></xbrli:entity>
+      <xbrli:period><xbrli:startDate>2025-01-01</xbrli:startDate><xbrli:endDate>2025-12-31</xbrli:endDate></xbrli:period></xbrli:context>
+    <xbrli:unit id="usd"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>
+  </ix:resources>
+</ix:header>
+</div>
+
+<p>CONSOLIDATED STATEMENTS OF OPERATIONS (in millions)</p>
+<table>
+<tr><th>Year Ended December 31,</th><th>2025</th><th>2024</th></tr>
+<tr><td>Total revenues</td><td>$</td><td><ix:nonFraction name="us-gaap:Revenues" contextRef="c-1" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">97,690</ix:nonFraction></td>
+    <td>$</td><td><ix:nonFraction name="us-gaap:Revenues" contextRef="c-2" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">96,773</ix:nonFraction></td></tr>
+<tr><td>Income from operations</td><td><ix:nonFraction name="us-gaap:OperatingIncomeLoss" contextRef="c-1" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">7,076</ix:nonFraction></td>
+    <td><ix:nonFraction name="us-gaap:OperatingIncomeLoss" contextRef="c-2" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">8,891</ix:nonFraction></td></tr>
+<tr><td>Net income</td><td><ix:nonFraction name="us-gaap:ProfitLoss" contextRef="c-1" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal"><ix:nonFraction name="us-gaap:NetIncomeLoss" contextRef="c-1" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">7,130</ix:nonFraction></ix:nonFraction></td>
+    <td><ix:nonFraction name="us-gaap:NetIncomeLoss" contextRef="c-2" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">14,997</ix:nonFraction></td></tr>
+</table>
+
+<p>CONSOLIDATED BALANCE SHEETS (in millions)</p>
+<table>
+<tr><td>Total assets (a)</td><td><ix:nonFraction name="us-gaap:Assets" contextRef="c-3" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">122,070</ix:nonFraction></td>
+    <td><ix:nonFraction name="us-gaap:Assets" contextRef="c-4" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">106,618</ix:nonFraction></td></tr>
+<tr><td>Total liabilities</td><td><ix:nonFraction name="us-gaap:Liabilities" contextRef="c-3" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">48,390</ix:nonFraction></td>
+    <td><ix:nonFraction name="us-gaap:Liabilities" contextRef="c-4" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">43,009</ix:nonFraction></td></tr>
+<tr><td>Cash and cash equivalents</td><td><ix:nonFraction name="us-gaap:CashAndCashEquivalentsAtCarryingValue" contextRef="c-3" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">16,139</ix:nonFraction></td>
+    <td><ix:nonFraction name="us-gaap:CashAndCashEquivalentsAtCarryingValue" contextRef="c-4" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">16,398</ix:nonFraction></td></tr>
+<tr><td>Accrued interest and accounts receivable</td><td><ix:nonFraction name="acme:AccruedInterestAndAccountsReceivable" contextRef="c-3" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">2,500</ix:nonFraction></td>
+    <td><ix:nonFraction name="acme:AccruedInterestAndAccountsReceivable" contextRef="c-4" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal" xsi:nil="true"></ix:nonFraction></td></tr>
+</table>
+
+<p>CONSOLIDATED STATEMENTS OF CASH FLOWS (in millions)</p>
+<table>
+<tr><td>Purchases of property and equipment</td><td>(<ix:nonFraction name="us-gaap:PaymentsToAcquireProductiveAssets" contextRef="c-1" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">5,000</ix:nonFraction></td><td>)</td>
+    <td>(<ix:nonFraction name="us-gaap:PaymentsToAcquireProductiveAssets" contextRef="c-2" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">4,100</ix:nonFraction></td><td>)</td></tr>
+<tr><td>Other investing activities</td><td><ix:nonFraction name="us-gaap:PaymentsForProceedsFromOtherInvestingActivities" contextRef="c-1" unitRef="usd" decimals="-6" scale="6" format="ixt:fixed-zero">&#8212;</ix:nonFraction></td>
+    <td><ix:nonFraction name="us-gaap:PaymentsForProceedsFromOtherInvestingActivities" contextRef="c-2" unitRef="usd" decimals="-6" scale="6" sign="-" format="ixt:num-dot-decimal">250</ix:nonFraction></td></tr>
+</table>
+
+<p>Revenue by product (in millions)</p>
+<table>
+<tr><td>Automotive</td><td><ix:nonFraction name="us-gaap:Revenues" contextRef="c-5" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">80,000</ix:nonFraction></td></tr>
+</table>
+
+<p>Management's discussion: reported to adjusted (in millions, not tagged)</p>
+<table>
+<tr><td>Total revenues</td><td>97,690</td><td>1,000</td><td>98,690</td></tr>
+</table>
+</body></html>

@@ -1,0 +1,17 @@
+services:
+  pipeline:
+    build: .
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./labels:/app/labels
+    command: python -m src.cli all
+
+  review:
+    build: .
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "8501:8501"
+    command: streamlit run src/review/streamlit_app.py --server.address 0.0.0.0

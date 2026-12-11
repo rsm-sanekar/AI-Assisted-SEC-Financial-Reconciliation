@@ -1,0 +1,45 @@
+# Peer groups for the peer comparison, by SEC industry code (SIC, from each company's SEC record).
+# Ranges are inclusive 4-digit SIC codes; a company takes the first group whose range contains its code,
+# so more specific groups come first (pharma 2834 before chemicals 2800-2899). No match -> "Other".
+# Works for any SEC filer: nothing here names a company. Change by pull request and bump `version`.
+version: "2026.12.09-1"
+changelog:
+  - "2026.12.09-1: first peer groups"
+
+groups:
+  - name: Health care
+    sic: [[2830, 2836], [3841, 3851], [5120, 5122], [6324, 6324], [8000, 8099]]
+  - name: Software and internet
+    sic: [[7370, 7379]]
+  - name: Hardware and semiconductors
+    sic: [[3570, 3579], [3600, 3699]]
+  - name: Banks and capital markets
+    sic: [[6000, 6299]]
+  - name: Insurance
+    sic: [[6300, 6411]]
+  - name: Energy
+    sic: [[1300, 1399], [2900, 2999], [4600, 4699]]
+  - name: Utilities
+    sic: [[4900, 4999]]
+  - name: Autos and aerospace
+    sic: [[3710, 3799]]
+  - name: Industrial machinery
+    sic: [[3400, 3569], [3580, 3599], [3800, 3840]]
+  - name: Consumer staples
+    sic: [[2000, 2199], [2840, 2844]]
+  - name: Apparel and footwear
+    sic: [[2200, 2399], [3020, 3021], [3100, 3199]]
+  - name: Retail and restaurants
+    sic: [[5200, 5999]]
+  - name: Telecom
+    sic: [[4800, 4829], [4880, 4899]]
+  - name: Media and entertainment
+    sic: [[2700, 2799], [4830, 4841], [7800, 7999]]
+  - name: Transport and logistics
+    sic: [[4000, 4599], [4700, 4799]]
+  - name: Business services
+    sic: [[7300, 7369], [7380, 7399]]
+  - name: Materials and chemicals
+    sic: [[1000, 1299], [1400, 1499], [2400, 2699], [2800, 2829], [2845, 2899], [3200, 3399]]
+  - name: Construction and real estate
+    sic: [[1500, 1799], [6500, 6599]]

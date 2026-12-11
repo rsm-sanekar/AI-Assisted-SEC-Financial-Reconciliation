@@ -1,0 +1,9 @@
+# USD per million tokens, used only for cost metrics. Data, not code: add a model by adding a line.
+# Check each provider's pricing page before relying on cost numbers; prices change.
+# Keys match the model name a provider returns; the longest matching prefix wins (dated model ids still match).
+version: "2026.12.08-1"
+prices:
+  claude-sonnet-5-5:
+    input_per_mtok: 2.00
+    output_per_mtok: 10.00
+    source: "Anthropic API pricing, checked 2026-12-08"

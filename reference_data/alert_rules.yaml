@@ -1,0 +1,24 @@
+# When `python -m src.cli monitor` raises an alert. Each alert is sent once (alerts table): by email through
+# AWS SNS when ALERT_SNS_TOPIC_ARN is set, to Slack when SLACK_WEBHOOK_URL is set, otherwise only recorded and
+# printed. Change by pull request and bump `version`.
+#
+# step_failed     a pipeline step failed (any step, including a refused one and lake-quality disagreeing)
+# quality_failed  an error-severity quality check failed, on DuckDB or Athena
+# data_issue      a new exception for a person: a restatement, a possible successor company, ...
+# stale_data      no successful ingest for stale_ingest_hours
+# cost_spike      a run's model cost above both min_usd and multiple_of_median x the median of earlier runs
+# llm_failures    a run's share of failed model calls above max_llm_failure_rate
+# review_queue    rows of a run are waiting for a reviewer
+version: "2026.12.10-1"
+changelog:
+  - "2026.12.09-1: first rules"
+  - "2026.12.10-1: stale_data off by default; the pipeline runs on demand unless the daily schedule is switched on"
+
+lookback_days: 7            # older events are not alerted (the first monitor run doesn't replay history)
+stale_ingest_hours: 36      # used only when stale_data is enabled
+cost_spike:
+  min_usd: 1.00
+  multiple_of_median: 3
+max_llm_failure_rate: 0.10
+# Add stale_data when the daily schedule is on (Airflow DAG unpaused); on demand, a quiet week isn't a problem.
+enabled: [step_failed, quality_failed, data_issue, cost_spike, llm_failures, review_queue]

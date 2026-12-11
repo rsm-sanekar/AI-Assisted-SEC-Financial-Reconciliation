@@ -1,0 +1,2 @@
+# Copy to terraform.tfvars (not committed) and fill in.
+region = "us-east-2" # same region as infra/lake

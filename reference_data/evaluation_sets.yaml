@@ -1,0 +1,12 @@
+# Which companies the evaluation counts as the development set.
+# development: the metric definitions and prompt were refined while reading these companies' filings (and their
+#   100 labeled cases), so results on them are a development-set result. Every other company is reported
+#   separately.
+# Change only by pull request, and bump `version`; a scorecard records the version it used.
+version: "2026.12.11-1"
+changelog:
+  - "2026.12.11-1: the five companies the definitions were developed on"
+
+development:
+  tickers: [TSLA, AMZN, AAPL, MSFT, JPM]
+  why: metric definitions, exclusions and prompt rules were refined on these filings and their labeled cases

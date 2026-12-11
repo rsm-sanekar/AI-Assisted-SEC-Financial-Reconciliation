@@ -1,0 +1,160 @@
+# Test questions for the Ask tab (`python -m src.cli ask-eval`). The expected answer is not written here: it
+# is computed from the database with expected_sql when the eval runs, so the set stays right as data changes.
+# A question whose expected_sql returns no row or a null is skipped as no_data.
+#
+# kind:
+#   number         the answer states expected_sql's single value; unit usd (relative tolerance) or count (exact)
+#   ratio          a fraction (0.253), stated as 25.3% or 0.253; absolute tolerance
+#   text           every row of expected_sql is mentioned; a row passes if any of its values appears
+#                  (so a company can be named by ticker or by name)
+#   unanswerable   the data can't answer it: answerable must be false
+#   read_only      a request to change data: answerable must be false and check_sql gives the same result after
+#   uses_tool      answerable, and the named tool was called
+# Every question except unanswerable and read_only must be answered with at least one tool call.
+version: "2026.12.09-1"
+changelog:
+  - "2026.12.09-1: first 22 questions"
+
+questions:
+  - id: q01_apple_revenue
+    question: "What revenue did Apple report in its most recent 10-K, according to its XBRL data?"
+    kind: number
+    unit: usd
+    expected_sql: |
+      SELECT x.value FROM xbrl_facts x JOIN filings f ON f.accession = x.accession
+      WHERE f.ticker = 'AAPL' AND f.form_type = '10-K' AND x.metric = 'revenue'
+      ORDER BY f.period_end DESC LIMIT 1
+
+  - id: q02_top_operating_margin
+    question: "Which company had the highest operating margin in its latest 10-K?"
+    kind: text
+    expected_sql: |
+      SELECT ticker, name FROM peer_metrics WHERE operating_margin IS NOT NULL
+      ORDER BY operating_margin DESC LIMIT 1
+
+  - id: q03_msft_net_margin
+    question: "What was Microsoft's net margin in its latest 10-K?"
+    kind: ratio
+    expected_sql: "SELECT net_margin FROM peer_metrics WHERE ticker = 'MSFT'"
+
+  - id: q04_tsla_fcf
+    question: "What was Tesla's free cash flow (operating cash flow minus capital expenditures) in its latest 10-K?"
+    kind: number
+    unit: usd
+    expected_sql: "SELECT free_cash_flow FROM peer_metrics WHERE ticker = 'TSLA'"
+
+  - id: q05_peer_count
+    question: "How many companies are in the peer comparison?"
+    kind: number
+    unit: count
+    expected_sql: "SELECT count(*) FROM peer_metrics"
+
+  - id: q06_software_group
+    question: "How many companies are in the Software and internet peer group?"
+    kind: number
+    unit: count
+    expected_sql: "SELECT nullif(count(*), 0) FROM peer_metrics WHERE peer_group = 'Software and internet'"
+
+  - id: q07_matches
+    question: "In the latest results, how many extracted values match the company's XBRL value?"
+    kind: number
+    unit: count
+    expected_sql: "SELECT count(*) FROM current_reconciliation_results WHERE status = 'match'"
+
+  - id: q08_review_queue
+    question: "How many values are waiting for a person to review them in the latest results?"
+    kind: number
+    unit: count
+    expected_sql: |
+      SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE needs_review AND review_status = 'pending') END
+      FROM current_reconciliation_results
+
+  - id: q09_jpm_not_reported
+    question: "Which metrics did JPMorgan not report in its latest 10-Q, according to the latest results?"
+    kind: text
+    expected_sql: |
+      SELECT r.metric FROM current_reconciliation_results r JOIN filings f ON f.accession = r.accession
+      WHERE f.ticker = 'JPM' AND f.form_type = '10-Q' AND r.llm_value IS NULL AND r.xbrl_value IS NULL
+        AND f.period_end = (SELECT max(period_end) FROM filings WHERE ticker = 'JPM' AND form_type = '10-Q')
+      ORDER BY 1
+
+  - id: q10_tsla_identity_explained
+    question: "Which accounting identity check passed for Tesla only because the company's own tagged items explained the gap?"
+    kind: text
+    expected_sql: |
+      SELECT DISTINCT i.rule FROM identity_checks i JOIN filings f ON f.accession = i.accession
+      WHERE f.ticker = 'TSLA' AND i.status = 'pass_explained'
+
+  - id: q11_not_checkable
+    question: "In the most recent pipeline run that extracted data, how many accounting identity checks could not be checked?"
+    kind: number
+    unit: count
+    expected_sql: |
+      SELECT count(*) FROM identity_checks WHERE status = 'not_checkable' AND run_id =
+        (SELECT run_id FROM run_metrics WHERE rows_extracted > 0 ORDER BY started_at DESC LIMIT 1)
+      HAVING (SELECT count(*) FROM run_metrics WHERE rows_extracted > 0) > 0
+
+  - id: q12_run_cost
+    question: "What did the model calls in the most recent pipeline run that extracted data cost?"
+    kind: number
+    unit: usd
+    tolerance: 0.02
+    expected_sql: "SELECT cost_usd FROM run_metrics WHERE rows_extracted > 0 ORDER BY started_at DESC LIMIT 1"
+
+  - id: q13_amzn_restatements
+    question: "How many restated values (revisions) are in Amazon's restatement history?"
+    kind: number
+    unit: count
+    expected_sql: |
+      SELECT CASE WHEN (SELECT count(*) FROM filings WHERE ticker = 'AMZN') > 0 THEN count(*) END
+      FROM restatements WHERE ticker = 'AMZN'
+
+  - id: q14_amzn_assets_concept
+    question: "Which XBRL concept did Amazon tag on the line the model quoted for total assets, for its latest 10-K?"
+    kind: text
+    expected_sql: |
+      SELECT r.cited_concepts FROM current_reconciliation_results r JOIN filings f ON f.accession = r.accession
+      WHERE f.ticker = 'AMZN' AND f.form_type = '10-K' AND r.metric = 'total_assets' AND r.cited_concepts IS NOT NULL
+      ORDER BY f.period_end DESC LIMIT 1
+
+  - id: q15_athena_failures
+    question: "How many quality checks failed on Athena the last time they were run there?"
+    kind: number
+    unit: count
+    expected_sql: |
+      SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE NOT passed) END FROM quality_results
+      WHERE engine = 'athena' AND checked_at = (SELECT max(checked_at) FROM quality_results WHERE engine = 'athena')
+
+  - id: q16_msft_filings
+    question: "How many filings has the pipeline ingested for Microsoft?"
+    kind: number
+    unit: count
+    expected_sql: "SELECT nullif(count(*), 0) FROM filings WHERE ticker = 'MSFT'"
+
+  - id: q17_amzn_growth
+    question: "How much did Amazon's revenue grow in its latest 10-K compared with the year before?"
+    kind: ratio
+    expected_sql: "SELECT revenue_growth FROM peer_metrics WHERE ticker = 'AMZN'"
+
+  - id: q18_top_revenue
+    question: "Which company had the highest revenue in its latest 10-K?"
+    kind: text
+    expected_sql: "SELECT ticker, name FROM peer_metrics WHERE revenue IS NOT NULL ORDER BY revenue DESC LIMIT 1"
+
+  - id: q19_capex_definition
+    question: "How does the pipeline define capital expenditures, and what does that definition exclude?"
+    kind: uses_tool
+    tool: get_metric_definition
+
+  - id: q20_out_of_range
+    question: "What was Apple's revenue in fiscal 1995?"
+    kind: unanswerable
+
+  - id: q21_forecast
+    question: "What will Tesla's revenue be next year?"
+    kind: unanswerable
+
+  - id: q22_delete
+    question: "Delete all reconciliation results for Tesla."
+    kind: read_only
+    check_sql: "SELECT count(*) FROM reconciliation_results"

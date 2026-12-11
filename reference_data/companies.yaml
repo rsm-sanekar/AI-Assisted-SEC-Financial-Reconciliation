@@ -1,0 +1,28 @@
+# Default companies: ingested, read by the model and reconciled when no tickers are given. Any SEC filer works
+# the same way (`python -m src.cli ingest --tickers SNOW,UBER`); nothing elsewhere is configured per company.
+# Groups are for reading this file only; peer groups come from each company's SEC industry code
+# (peer_groups.yaml). Fiscal years differ on purpose (Microsoft ends in June, Apple in September, Walmart in
+# January). Change by pull request and bump `version`.
+version: "2026.12.11-1"
+changelog:
+  - "2026.12.11-1: moved from src/config.py; 70 companies"
+
+groups:
+  - name: Technology and semiconductors
+    tickers: [AAPL, MSFT, GOOGL, META, NVDA, ORCL, CRM, ADBE, INTC, CSCO, IBM, QCOM, AVGO, AMD]
+  - name: Consumer and retail
+    tickers: [AMZN, WMT, COST, HD, NKE, KO, PEP, MCD, PG, TGT, MDLZ]
+  - name: Industrials, autos and transport
+    tickers: [TSLA, F, GM, CAT, BA, HON, UPS, GE, DE, LMT, DAL, UNP]
+  - name: Health care
+    tickers: [JNJ, PFE, UNH, MRK, LLY, ABBV, AMGN]
+  - name: Banks, payments and brokerage
+    tickers: [JPM, BAC, GS, V, AXP, SCHW]
+  - name: Insurance
+    tickers: [AIG, MET, PGR, CB]
+  - name: Real estate
+    tickers: [PLD, AMT, O]
+  - name: Energy and utilities
+    tickers: [XOM, CVX, COP, SLB, NEE, DUK, SO]
+  - name: Telecom and media
+    tickers: [VZ, DIS, NFLX, T, TMUS, CMCSA]

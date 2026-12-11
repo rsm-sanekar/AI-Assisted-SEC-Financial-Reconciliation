@@ -1,0 +1,157 @@
+# Canonical metric definitions: the single place that says what each metric means.
+# The extraction prompt, XBRL matching and reconciliation all read this file; no metric knowledge lives in code.
+# Change it by pull request, bump `version`, and add a line to `changelog`. Every extracted row records the
+# version it was produced with, so results can always be traced back to the definitions that made them.
+#
+# sign: as_reported (default) keeps the sign shown in the statement (a net loss stays negative).
+#       magnitude stores the absolute amount, for metrics defined as an amount paid or received, which XBRL
+#       records as positive even when the statement shows it in parentheses as an outflow.
+# interim_period (duration metrics): which 10-Q column the metric means. quarter = three months ended;
+#       year_to_date = from the start of the fiscal year (Q3 -> nine months). Cash flow statements are
+#       year-to-date at every company, while some add other columns (a trailing twelve months, for example).
+# role: core (default) metrics are the product and are evaluated against labels. support metrics are extracted
+#       only so deterministic checks can run (for example, the balance sheet identity); they are reconciled
+#       against XBRL like any metric but are not part of the labeled evaluation.
+# xbrl_concepts: concepts that mean exactly this metric. fallback_concepts: close but broader or narrower,
+#       used only when no exact concept is reported, and always sent to a person for review.
+version: "2026.12.11-1"
+changelog:
+  - "2026.12.11-1: cash and cash equivalents follow the company's own total line (a bank with no such total: cash and due from banks); the extraction prompt reads each metric as the company presents it on the face of its statement"
+  - "2026.12.09-1: role field; support metrics stockholders_equity and total_liabilities_and_equity for the balance sheet identity checks (reference_data/identity_rules.yaml); core metric definitions unchanged"
+  - "2026.12.08-4: wording clarified from label adjudication (no label changed): net income line naming when there is no preferred stock; capex line presented net of disposal proceeds"
+  - "2026.12.08-3: interim_period per duration metric (quarter for income statement, year_to_date for cash flow); exact vs fallback XBRL concepts; receivables line with 'and other' counts"
+  - "2026.12.08-2: sign field; capital_expenditures is a magnitude (amount paid), matching the XBRL concept, though statements show it in parentheses"
+  - "2026.12.08-1: moved from src/config.py; added definitions, statements and exclusions; general receivables, inventory and capex fallbacks"
+
+metrics:
+  revenue:
+    statement: income_statement
+    period_type: duration
+    interim_period: quarter
+    definition: Total revenue for the period, as reported on the face of the income statement (net sales, total revenues, or for banks total net revenue).
+    excludes: Segment or product-line revenue, and revenue before deducting interest expense at banks if a net figure is reported.
+    labels: [total revenues, net sales, total net sales, total net revenue, revenues, revenue]
+    xbrl_concepts:
+      - Revenues
+      - RevenueFromContractWithCustomerExcludingAssessedTax
+      - RevenuesNetOfInterestExpense
+      - SalesRevenueNet
+
+  net_income:
+    statement: income_statement
+    period_type: duration
+    interim_period: quarter
+    definition: "Net income (or loss) for the period attributable to the company (the parent), the bottom line of the income statement. When a company has noncontrolling interests, this is the line after deducting them, which some companies label 'attributable to common stockholders' when they have no preferred stock."
+    excludes: "Net income applicable to common stockholders after preferred dividends, net income including noncontrolling interests when an attributable line is shown, income from continuing operations only, comprehensive income, and per-share amounts."
+    labels: [net income, net earnings, net income attributable to, net loss]
+    xbrl_concepts:
+      - NetIncomeLoss
+    fallback_concepts:
+      - NetIncomeLossAvailableToCommonStockholdersBasic
+
+  operating_income:
+    statement: income_statement
+    period_type: duration
+    interim_period: quarter
+    definition: Operating income (income from operations) as a single line on the income statement.
+    excludes: Income before income taxes, EBITDA, or any figure the filing does not present as operating income.
+    labels: [operating income, income from operations, operating loss]
+    xbrl_concepts:
+      - OperatingIncomeLoss
+
+  total_assets:
+    statement: balance_sheet
+    period_type: instant
+    definition: Total assets at the balance sheet date.
+    labels: [total assets]
+    xbrl_concepts:
+      - Assets
+
+  total_liabilities:
+    statement: balance_sheet
+    period_type: instant
+    definition: Total liabilities at the balance sheet date, as a single reported line.
+    excludes: "'Total liabilities and stockholders' equity' (or '... and equity'), which is a different total; a sum of liability lines worked out by hand."
+    labels: [total liabilities]
+    xbrl_concepts:
+      - Liabilities
+
+  cash_and_equivalents:
+    statement: balance_sheet
+    period_type: instant
+    definition: Cash and cash equivalents at the balance sheet date, as the company presents them on the face of the balance sheet (its total cash and cash equivalents line). A bank that shows no such total reports cash and due from banks.
+    excludes: Short-term investments or marketable securities reported on their own line; restricted cash reported on its own line.
+    labels: [cash and cash equivalents, total cash and cash equivalents, cash and due from banks]
+    xbrl_concepts:
+      - CashAndCashEquivalentsAtCarryingValue
+      - CashAndDueFromBanks
+    fallback_concepts:
+      - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents
+
+  inventory:
+    statement: balance_sheet
+    period_type: instant
+    definition: Total inventories, net, at the balance sheet date.
+    excludes: A single component (raw materials, finished goods) when the statement shows a total; inventory-related deferred taxes.
+    labels: [inventories, inventory]
+    xbrl_concepts:
+      - InventoryNet
+    fallback_concepts:
+      - InventoryNetOfAllowancesCustomerAdvancesAndProgressBillings
+
+  accounts_receivable:
+    statement: balance_sheet
+    period_type: instant
+    definition: "The company's main current receivables line, net of allowances, as shown on the balance sheet. It may be labeled receivables, accounts and notes receivable, or accounts receivable, net and other."
+    excludes: Loans and financing receivables at banks, income tax receivables, and lines that combine receivables with a different named item such as accrued interest.
+    labels: [accounts receivable, receivables, accounts and notes receivable, "receivables, net"]
+    xbrl_concepts:
+      - AccountsReceivableNetCurrent
+      - AccountsReceivableNet
+    fallback_concepts:
+      - ReceivablesNetCurrent
+      - AccountsNotesAndLoansReceivableNetCurrent
+
+  operating_cash_flow:
+    statement: cash_flow_statement
+    period_type: duration
+    interim_period: year_to_date
+    definition: Net cash provided by (used in) operating activities for the period.
+    labels: [net cash provided by operating activities, cash provided by operating activities, net cash from operating activities]
+    xbrl_concepts:
+      - NetCashProvidedByUsedInOperatingActivities
+
+  capital_expenditures:
+    statement: cash_flow_statement
+    period_type: duration
+    sign: magnitude
+    interim_period: year_to_date
+    definition: "Cash paid for property, plant and equipment (capital expenditures) for the period, from the investing section of the cash flow statement. If purchases and proceeds from sales are separate lines, use the purchases line; if the company presents only one line net of sales proceeds, use that line."
+    excludes: Acquisitions of businesses and purchases of investment securities.
+    labels: [capital expenditures, purchases of property and equipment, payments for property and equipment, additions to property and equipment]
+    xbrl_concepts:
+      - PaymentsToAcquirePropertyPlantAndEquipment
+    fallback_concepts:
+      - PaymentsToAcquireProductiveAssets
+      - PaymentsToAcquireOtherProductiveAssets
+
+  # Support metrics: extracted so the balance sheet identity can be checked without XBRL.
+  stockholders_equity:
+    role: support
+    statement: balance_sheet
+    period_type: instant
+    definition: "Total stockholders' (shareholders') equity attributable to the company (the parent), at the balance sheet date: the subtotal before any noncontrolling interests."
+    excludes: "Noncontrolling interests, redeemable or temporary (mezzanine) equity shown between liabilities and equity, and a 'Total equity' line that includes noncontrolling interests when a parent subtotal is shown."
+    labels: ["total stockholders' equity", "total shareholders' equity", "total stockholders' deficit"]
+    xbrl_concepts:
+      - StockholdersEquity
+
+  total_liabilities_and_equity:
+    role: support
+    statement: balance_sheet
+    period_type: instant
+    definition: "The total of the liabilities and equity side of the balance sheet at the balance sheet date, the last line of the balance sheet."
+    excludes: "Total liabilities alone, and total equity alone."
+    labels: ["total liabilities and stockholders' equity", "total liabilities and shareholders' equity", "total liabilities and equity"]
+    xbrl_concepts:
+      - LiabilitiesAndStockholdersEquity

@@ -1,0 +1,243 @@
+{
+  "measured_at": "2026-12-11T01:51:52Z",
+  "git_commit": "3a85d74",
+  "definitions_version": "2026.12.09-1",
+  "prompt_version": "34a1c3df1b5c",
+  "ontology_version": "2026.12.10-1",
+  "evaluation_sets_version": "2026.12.10-1",
+  "models": [
+    "claude-sonnet-5-5"
+  ],
+  "development_tickers": [
+    "TSLA",
+    "AMZN",
+    "AAPL",
+    "MSFT",
+    "JPM"
+  ],
+  "groups": {
+    "development": {
+      "companies": 5,
+      "filings": 10,
+      "figures_extracted": 110,
+      "xbrl": {
+        "compared": 110,
+        "matched": 110,
+        "agreement": 1.0,
+        "how_matched": {
+          "exact": 110
+        },
+        "why_not": {}
+      },
+      "model_missed_a_tagged_value": 0,
+      "model_value_with_no_xbrl": 0,
+      "not_reported_by_company": 10,
+      "grounding": {
+        "tied_to_quoted_row": 108,
+        "groundable": 110,
+        "rate": 0.9818
+      },
+      "relationships": {
+        "identity": {
+          "not_checkable": 18,
+          "pass": 70,
+          "pass_explained": 2
+        },
+        "tie_out": {
+          "fail": 2,
+          "not_checkable": 10,
+          "pass": 6,
+          "pass_explained": 12
+        }
+      },
+      "value_checks": {
+        "analytical": {
+          "flag": 6,
+          "pass": 104
+        },
+        "comparative": {
+          "flag": 1,
+          "pass": 83
+        },
+        "period": {
+          "pass": 22
+        },
+        "second_source": {
+          "flag": 3,
+          "pass": 72
+        },
+        "sign": {
+          "pass": 72
+        }
+      },
+      "earnings_releases": {
+        "found": 10
+      },
+      "review": {
+        "flagged": 0,
+        "rate": 0.0,
+        "findings_by_method": {},
+        "findings_with_verified_citations": 0,
+        "findings": 0
+      },
+      "cost_usd": 3.2494,
+      "cost_per_filing_usd": 0.3249,
+      "extraction_seconds_per_filing": 6.6,
+      "model_calls": 76
+    },
+    "out_of_sample": {
+      "companies": 35,
+      "filings": 70,
+      "figures_extracted": 754,
+      "xbrl": {
+        "compared": 740,
+        "matched": 732,
+        "agreement": 0.9892,
+        "how_matched": {
+          "exact": 732
+        },
+        "why_not": {
+          "material_difference": 8
+        }
+      },
+      "model_missed_a_tagged_value": 18,
+      "model_value_with_no_xbrl": 14,
+      "not_reported_by_company": 68,
+      "grounding": {
+        "tied_to_quoted_row": 744,
+        "groundable": 754,
+        "rate": 0.9867
+      },
+      "relationships": {
+        "identity": {
+          "not_checkable": 155,
+          "pass": 461,
+          "pass_explained": 14
+        },
+        "tie_out": {
+          "fail": 21,
+          "not_checkable": 40,
+          "pass": 46,
+          "pass_explained": 103
+        }
+      },
+      "value_checks": {
+        "analytical": {
+          "flag": 48,
+          "pass": 685
+        },
+        "comparative": {
+          "flag": 17,
+          "pass": 536
+        },
+        "period": {
+          "fail": 2,
+          "not_checkable": 8,
+          "pass": 169
+        },
+        "second_source": {
+          "flag": 24,
+          "pass": 615
+        },
+        "sign": {
+          "pass": 504
+        }
+      },
+      "earnings_releases": {
+        "found": 69,
+        "none": 1
+      },
+      "review": {
+        "flagged": 49,
+        "rate": 0.0635,
+        "findings_by_method": {
+          "rules": 18,
+          "agent": 31
+        },
+        "findings_with_verified_citations": 49,
+        "findings": 49
+      },
+      "cost_usd": 10.205,
+      "cost_per_filing_usd": 0.1458,
+      "extraction_seconds_per_filing": 7.6,
+      "model_calls": 268
+    },
+    "all": {
+      "companies": 40,
+      "filings": 80,
+      "figures_extracted": 864,
+      "xbrl": {
+        "compared": 850,
+        "matched": 842,
+        "agreement": 0.9906,
+        "how_matched": {
+          "exact": 842
+        },
+        "why_not": {
+          "material_difference": 8
+        }
+      },
+      "model_missed_a_tagged_value": 18,
+      "model_value_with_no_xbrl": 14,
+      "not_reported_by_company": 78,
+      "grounding": {
+        "tied_to_quoted_row": 852,
+        "groundable": 864,
+        "rate": 0.9861
+      },
+      "relationships": {
+        "identity": {
+          "not_checkable": 173,
+          "pass": 531,
+          "pass_explained": 16
+        },
+        "tie_out": {
+          "fail": 23,
+          "not_checkable": 50,
+          "pass": 52,
+          "pass_explained": 115
+        }
+      },
+      "value_checks": {
+        "analytical": {
+          "flag": 54,
+          "pass": 789
+        },
+        "comparative": {
+          "flag": 18,
+          "pass": 619
+        },
+        "period": {
+          "fail": 2,
+          "not_checkable": 8,
+          "pass": 191
+        },
+        "second_source": {
+          "flag": 27,
+          "pass": 687
+        },
+        "sign": {
+          "pass": 576
+        }
+      },
+      "earnings_releases": {
+        "found": 79,
+        "none": 1
+      },
+      "review": {
+        "flagged": 49,
+        "rate": 0.0556,
+        "findings_by_method": {
+          "rules": 18,
+          "agent": 31
+        },
+        "findings_with_verified_citations": 49,
+        "findings": 49
+      },
+      "cost_usd": 13.4544,
+      "cost_per_filing_usd": 0.1682,
+      "extraction_seconds_per_filing": 7.2,
+      "model_calls": 344
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (not committed) and fill in.
+region      = "us-east-2" # your account's region (projects in AWS's new sign-up experience have one fixed region)
+alert_email = "you@example.com"
+
+# Optional overrides
+# monthly_budget_usd            = 5
+# athena_bytes_scanned_cutoff   = 1073741824
+# athena_results_retention_days = 7
+# allow_destroy                 = false

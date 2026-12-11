@@ -1,0 +1,45 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # runners are UTC; the other zones catch code that only works on a UTC machine (one west, one east)
+        tz: ["UTC", "America/New_York", "Asia/Kolkata"]
+    env:
+      TZ: ${{ matrix.tz }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+
+  infra:
+    # Static checks only: no AWS credentials in CI, nothing is planned or applied here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.17"
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff infra
+      - name: terraform validate
+        run: |
+          for stack in infra/bootstrap infra/lake; do
+            terraform -chdir=$stack init -backend=false -input=false
+            terraform -chdir=$stack validate
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: checkov (security and best practice)
+        run: |
+          pip install checkov
+          checkov -d infra --framework terraform --compact --quiet --skip-download
+      - name: shellcheck
+        run: shellcheck infra/smoke_test.sh

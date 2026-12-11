@@ -1,0 +1,4 @@
+# Copy to backend.hcl (not committed) after applying infra/bootstrap, then: terraform init -backend-config=backend.hcl
+# Both values come from the bootstrap stack:  terraform -chdir=../bootstrap output
+bucket = "fin-recon-tfstate-<account-id>-<region>"
+region = "<region>"

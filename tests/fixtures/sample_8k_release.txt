@@ -1,0 +1,46 @@
+<SEC-DOCUMENT>0000000001-26-000005.txt : 20260128
+<SEC-HEADER>0000000001-26-000005.hdr.sgml : 20260128
+CONFORMED SUBMISSION TYPE:	8-K
+ITEM INFORMATION:		Results of Operations and Financial Condition
+</SEC-HEADER>
+<DOCUMENT>
+<TYPE>8-K
+<SEQUENCE>1
+<FILENAME>acme-8k.htm
+<DESCRIPTION>8-K
+<TEXT>
+<html><body><p>Item 2.02 Results of Operations and Financial Condition. See Exhibit 99.1.</p></body></html>
+</TEXT>
+</DOCUMENT>
+<DOCUMENT>
+<TYPE>EX-99.1
+<SEQUENCE>2
+<FILENAME>acme-ex991.htm
+<DESCRIPTION>PRESS RELEASE
+<TEXT>
+<html><body>
+<p>Acme Corp Reports Fourth Quarter and Full Year 2025 Results</p>
+<p>Condensed Consolidated Statements of Operations (in millions)</p>
+<table>
+<tr><td></td><td>Year Ended December 31, 2025</td><td>Year Ended December 31, 2024</td></tr>
+<tr><td>Total revenues</td><td>$ 97,690</td><td>$ 96,773</td></tr>
+<tr><td>Operating income</td><td>7,050</td><td>8,891</td></tr>
+<tr><td>Net income</td><td>$ 7,130</td><td>$ 14,997</td></tr>
+</table>
+<p>Condensed Consolidated Balance Sheets (in millions)</p>
+<table>
+<tr><td>Total assets</td><td>$ 122,070</td><td>$ 106,618</td></tr>
+</table>
+</body></html>
+</TEXT>
+</DOCUMENT>
+<DOCUMENT>
+<TYPE>EX-99.2
+<SEQUENCE>3
+<FILENAME>acme-ex992.htm
+<DESCRIPTION>INVESTOR PRESENTATION
+<TEXT>
+<html><body><p>Slides.</p></body></html>
+</TEXT>
+</DOCUMENT>
+</SEC-DOCUMENT>

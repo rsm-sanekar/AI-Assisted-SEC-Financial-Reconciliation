@@ -1,0 +1,10 @@
+# A person's decisions on company concept mappings, which override what the pipeline learned from filings
+# (see mapping_policy in ontology.yaml). Learned mappings are in the company_concept_mappings table and on the
+# app's Ontology page; add an entry here to accept a candidate or reject an accepted one.
+#
+#   - {ticker: AMZN, metric: capital_expenditures, concept: PaymentsToAcquireProductiveAssets, decision: accept,
+#      note: "Amazon's 'Purchases of property and equipment' line"}
+version: "2026.12.10-1"
+changelog:
+  - "2026.12.10-1: no overrides yet"
+overrides: []

@@ -1,0 +1,262 @@
+# Financial ontology: how the metrics relate to each other and to the rest of a company's statements, and the
+# rules every value is validated against. metrics.yaml says what each extracted metric means (and drives the
+# extraction prompt); this file says how the numbers must fit together. No company is named here: what a
+# specific company calls a line, and which XBRL concept it uses, is learned from its own filings
+# (company_concept_mappings), and a person can override that in company_mappings.yaml.
+#
+# Change by pull request, bump `version`, add a changelog line. Every check result records the version.
+version: "2026.12.11-1"
+changelog:
+  - "2026.12.11-1: explaining items are families of concepts (patterns on the local name, so a company's
+    extension concepts count too) instead of exact us-gaap names; the gap must match to the rounding of every
+    number involved; a warn rule that fails is a flag; the cash tie-out doesn't chase clearly trivial gaps;
+    banks' deposits with banks and cash held for sale can explain the cash tie-out."
+  - "2026.12.10-1: first ontology. Accounting identities moved here from identity_rules.yaml, now with
+    precision-based tolerances (the printed rounding, as in XBRL US DQC_0004) instead of a percentage; new
+    cross-statement tie-outs (net income to the cash flow statement, the cash flow statement footing to the
+    change in cash, balance sheet cash to cash flow cash, gross profit, current subtotals); sign rules;
+    quarterly additivity across filings; year-over-year review; materiality; company mapping policy"
+
+# Properties of the extracted metrics (ids from metrics.yaml) that checks use.
+#   non_negative  the value can't be below zero (like XBRL US DQC_0015). capital_expenditures is stored as a
+#                 magnitude (metrics.yaml sign: magnitude), so it is non-negative too.
+#   cumulative    year-to-date amounts can only grow through the year (amounts paid)
+#   yoy_band      a change against the same period a year earlier bigger than this fraction is flagged for a
+#                 look (analytical review). Earnings swing more than balance sheet totals.
+metrics:
+  revenue:                      {non_negative: true, yoy_band: 0.5}
+  net_income:                   {yoy_band: 1.5}
+  operating_income:             {yoy_band: 1.5}
+  total_assets:                 {non_negative: true, yoy_band: 0.5}
+  total_liabilities:            {non_negative: true, yoy_band: 0.5}
+  cash_and_equivalents:         {non_negative: true, yoy_band: 1.5}
+  inventory:                    {non_negative: true, yoy_band: 1.0}
+  accounts_receivable:          {non_negative: true, yoy_band: 1.0}
+  operating_cash_flow:          {yoy_band: 1.5}
+  capital_expenditures:         {non_negative: true, cumulative: true, yoy_band: 1.0}
+  stockholders_equity:          {yoy_band: 1.5}
+  total_liabilities_and_equity: {non_negative: true, yoy_band: 0.5}
+
+# Other lines of the statements, read from the company's own XBRL tags in the same filing. Alternatives are
+# tried in order; the first one the filing tags for the right period is used.
+concepts:
+  cost_of_revenue:
+    period_type: duration
+    xbrl: [CostOfRevenue, CostOfGoodsAndServicesSold, CostOfGoodsSold, CostOfServices]
+  gross_profit:
+    period_type: duration
+    xbrl: [GrossProfit]
+  net_income_including_noncontrolling:
+    period_type: duration
+    xbrl: [ProfitLoss]
+  investing_cash_flow:
+    period_type: duration
+    xbrl: [NetCashProvidedByUsedInInvestingActivities]
+  financing_cash_flow:
+    period_type: duration
+    xbrl: [NetCashProvidedByUsedInFinancingActivities]
+  change_in_cash:
+    period_type: duration
+    xbrl:
+      - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect
+      - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseExcludingExchangeRateEffect
+      - CashAndCashEquivalentsPeriodIncreaseDecrease
+  cash_and_restricted_cash_end:
+    period_type: instant
+    xbrl: [CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents]
+  assets_current:
+    period_type: instant
+    xbrl: [AssetsCurrent]
+  liabilities_current:
+    period_type: instant
+    xbrl: [LiabilitiesCurrent]
+
+# Relationships the numbers must satisfy, checked in every filing. Terms are extracted metrics ({metric})
+# or the company's own tagged lines ({concept}); every rule has at least one metric, so each check tests
+# something the model extracted. Terms take the period of the first metric term.
+#
+# kind: equality       sum(lhs) = sum(rhs), to the rounding of the printed numbers: max(2, number of terms)
+#                      rounding units, where a unit is the scale the numbers are printed in (millions -> 1e6).
+#                      The tolerance follows the printed precision, as XBRL US DQC_0004 does, so a $2 billion
+#                      gap can't hide inside a percentage of a large total.
+#       less_or_equal  sum(lhs) <= sum(rhs), with the same rounding allowance
+# explained_by: families of XBRL concepts a company may show between the two sides (equality only), as regular
+#       expressions on the concept's local name, so us-gaap and company extension concepts both count. A
+#       difference passes as pass_explained only if it equals some of these, tagged by the company in one table
+#       of the filing for the same period, to the rounding of every number involved. explained_by_exclude
+#       keeps look-alikes out (a comprehensive-income figure is not net income). Without that evidence an
+#       error rule fails and a warn rule is flagged.
+# ignore_clearly_trivial (warn rules only): a gap under the company's clearly trivial amount (see materiality)
+#       passes, as an auditor wouldn't chase it.
+# category: identity (within one statement) | tie_out (across statements)
+# severity: error sends the extracted metrics in the rule to review when it fails; warn only reports
+relationships:
+  - name: balance_sheet_balances
+    category: identity
+    description: Total assets equal total liabilities and equity.
+    kind: equality
+    lhs: [{metric: total_assets}]
+    rhs: [{metric: total_liabilities_and_equity}]
+    severity: error
+
+  - name: liabilities_plus_equity
+    category: identity
+    description: >-
+      Total liabilities plus the parent's stockholders' equity equal total liabilities and equity, apart from
+      items a company presents between or after them: noncontrolling interests and temporary (mezzanine)
+      equity such as redeemable noncontrolling interests or redeemable preferred stock.
+    kind: equality
+    lhs: [{metric: total_liabilities}, {metric: stockholders_equity}]
+    rhs: [{metric: total_liabilities_and_equity}]
+    severity: error
+    explained_by:
+      - MinorityInterest
+      - RedeemableNoncontrollingInterestEquityCarryingAmount
+      - RedeemableNoncontrollingInterestEquityCommonCarryingAmount
+      - RedeemableNoncontrollingInterestEquityPreferredCarryingAmount
+      - RedeemableNoncontrollingInterestEquityOtherCarryingAmount
+      - TemporaryEquityCarryingAmountAttributableToParent
+      - TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests
+      - RedeemablePreferredStockCarryingAmount
+      - CommitmentsAndContingencies
+
+  - name: cash_within_total_assets
+    category: identity
+    description: Cash and cash equivalents cannot exceed total assets.
+    kind: less_or_equal
+    lhs: [{metric: cash_and_equivalents}]
+    rhs: [{metric: total_assets}]
+    severity: error
+
+  - name: receivables_within_total_assets
+    category: identity
+    description: Accounts receivable cannot exceed total assets.
+    kind: less_or_equal
+    lhs: [{metric: accounts_receivable}]
+    rhs: [{metric: total_assets}]
+    severity: error
+
+  - name: inventory_within_total_assets
+    category: identity
+    description: Inventory cannot exceed total assets.
+    kind: less_or_equal
+    lhs: [{metric: inventory}]
+    rhs: [{metric: total_assets}]
+    severity: error
+
+  - name: current_assets_within_total_assets
+    category: identity
+    description: Current assets, as the company tagged them, cannot exceed the extracted total assets.
+    kind: less_or_equal
+    lhs: [{concept: assets_current}]
+    rhs: [{metric: total_assets}]
+    severity: error
+
+  - name: current_liabilities_within_total_liabilities
+    category: identity
+    description: Current liabilities, as the company tagged them, cannot exceed the extracted total liabilities.
+    kind: less_or_equal
+    lhs: [{concept: liabilities_current}]
+    rhs: [{metric: total_liabilities}]
+    severity: error
+
+  - name: operating_income_within_revenue
+    category: identity
+    description: >-
+      Operating income does not exceed revenue for the same period. Rare legitimate exceptions exist (large
+      gains reported inside operating expenses), so this only warns.
+    kind: less_or_equal
+    lhs: [{metric: operating_income}]
+    rhs: [{metric: revenue}]
+    severity: warn
+
+  - name: gross_profit_foots
+    category: identity
+    description: >-
+      Revenue minus cost of revenue equals gross profit, for companies that present gross profit. Checks the
+      extracted revenue against the income statement's own subtotal.
+    kind: equality
+    lhs: [{metric: revenue}, {concept: cost_of_revenue, sign: -1}]
+    rhs: [{concept: gross_profit}]
+    severity: warn
+
+  - name: net_income_ties_to_cash_flow_statement
+    category: tie_out
+    description: >-
+      Net income attributable to the company, plus the noncontrolling interests' share, equals the
+      consolidated net income the company tags (ProfitLoss), which is where the cash flow statement starts.
+    kind: equality
+    lhs: [{metric: net_income}]
+    rhs: [{concept: net_income_including_noncontrolling}]
+    severity: error
+    explained_by:
+      # the noncontrolling interests' share of income, however the company names its concept
+      - ".*(Income|Earnings|Profit).*(NoncontrollingInterest|MinorityInterest).*"
+      - ".*(NoncontrollingInterest|MinorityInterest).*(Income|Earnings|Profit).*"
+    explained_by_exclude: ".*(Comprehensive|Distribution|Dividend|Payment|Purchase|Acquisition).*"
+
+  - name: cash_flow_statement_foots
+    category: tie_out
+    description: >-
+      Operating, investing and financing cash flows add up to the change in cash for the period, apart from
+      exchange-rate effects and discontinued operations, which a company tags separately. Checks the
+      extracted operating cash flow against the rest of the cash flow statement.
+    kind: equality
+    lhs: [{metric: operating_cash_flow}, {concept: investing_cash_flow}, {concept: financing_cash_flow}]
+    rhs: [{concept: change_in_cash}]
+    severity: error
+    explained_by:
+      - "EffectOfExchangeRateOnCash.*"                              # every variant of the exchange-rate line
+      - "CashProvidedByUsedIn.*DiscontinuedOperations"              # discontinued operations' cash flows
+      - ".*Cash.*(HeldForSale|DisposalGroup).*"                     # cash moving into or out of held-for-sale
+      - ".*(HeldForSale|DisposalGroup).*Cash.*"
+    explained_by_exclude: ".*(PeriodIncreaseDecrease|GainLoss|LossOnSale|GainOnSale).*"
+
+  - name: cash_ties_to_cash_flow_statement
+    category: tie_out
+    description: >-
+      Balance sheet cash and cash equivalents, plus restricted cash shown elsewhere on the balance sheet (and,
+      for a bank, deposits with banks; for a company selling a business, cash held for sale), equals the ending
+      cash on the cash flow statement. Restricted cash is sometimes inside other lines that are not tagged
+      separately, so this only warns, and a clearly trivial gap is not chased.
+    kind: equality
+    lhs: [{metric: cash_and_equivalents}]
+    rhs: [{concept: cash_and_restricted_cash_end}]
+    severity: warn
+    ignore_clearly_trivial: true
+    explained_by:
+      - ".*RestrictedCash.*"                                        # restricted cash, wherever it is shown
+      - "(CashAndCashEquivalents|CashCashEquivalents).*(DisposalGroup|HeldForSale|DiscontinuedOperations).*"
+      - "InterestBearingDepositsInBanks|.*DepositsWithBanks.*"      # banks: deposits with banks are cash
+    explained_by_exclude: ".*(PeriodIncreaseDecrease|EffectOfExchangeRate|Proceeds|Payments).*"
+
+# Materiality: how big a difference matters, judged against the company's size, as an auditor would. A
+# difference beyond the printed rounding always means the model read a different number, so it is always
+# flagged; materiality sets how serious it is.
+#   overall      the smallest of the benchmarks the filing has (rate x the company's own XBRL value)
+#   high         difference >= overall materiality
+#   medium       difference >= clearly_trivial x overall
+#   low          below that: a real but trivial difference (still the wrong number)
+materiality:
+  benchmarks:
+    - {metric: revenue, rate: 0.005}
+    - {metric: total_assets, rate: 0.005}
+  clearly_trivial: 0.05
+
+# Checks across filings, on the company's own XBRL history (every version of every tracked value).
+periods:
+  # quarter + earlier quarters of the same fiscal year = this filing's year-to-date figure (10-Q, Q2 and Q3)
+  quarterly_additivity: true
+  # full year - nine months year to date = an implied fourth quarter, which must respect non_negative (10-K)
+  implied_fourth_quarter: true
+  # a cumulative metric's year-to-date amount can't shrink from one quarter to the next
+  cumulative_ytd_grows: true
+  # prior-year comparative in this filing against the value originally reported (restated comparatives)
+  comparatives: true
+
+# How a company's own concept and printed label for a metric are learned from its filings.
+#   A mapping is accepted when the model's quoted line carried the company's tag for that metric (grounding
+#   cited_row) and the value matched XBRL, in at least min_filings filings, with no competing concept at
+#   least as well supported. A person can accept or reject any mapping in company_mappings.yaml.
+mapping_policy:
+  min_filings: 2

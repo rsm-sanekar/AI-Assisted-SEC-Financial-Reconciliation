@@ -1,0 +1,25 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+data/*
+!data/.gitkeep
+# evaluation labels stay local (see labels/AUDIT.md on the machine that has them)
+labels/*
+!labels/.gitkeep
+.DS_Store
+.vscode/
+.idea/
+
+# Terraform: local working dirs, state and per-person values (the provider lock file IS committed)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+*.tfplan
+tfplan
+crash.log

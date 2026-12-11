@@ -1,0 +1,11 @@
+# Entity succession: when a company reorganizes under a new CIK, its older filings stay under the old CIK.
+# Ingest flags possible cases (a filing history that starts recently and lacks enough filings); a person
+# confirms them here with evidence. Only links with status: approved are used.
+version: "2026.12.08-1"
+links:
+  - ticker: XOM
+    predecessor_cik: "0000034088"
+    effective_date: 2026-07-01
+    reason: redomiciliation
+    evidence: "ExxonMobil Holdings Corporation Form SD (2026): on July 1, 2026 it became the successor registrant of Exxon Mobil Corporation's common stock"
+    status: approved
