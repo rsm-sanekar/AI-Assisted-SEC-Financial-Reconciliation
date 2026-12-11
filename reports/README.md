@@ -1,3 +1,3 @@
 # Scorecards
 
-One file per measurement, from `python -m src.cli scorecard`. Never edited or overwritten: each records the commit, definitions, ontology and models it was measured with. The first scorecard after a run is the one to quote.
+Measurements from `python -m src.cli scorecard`. Each file records the commit, definitions, ontology and models it was measured with, and is never edited; the folder keeps the latest measurement.
