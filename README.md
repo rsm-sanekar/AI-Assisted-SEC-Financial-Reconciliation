@@ -39,29 +39,32 @@ flowchart LR
 
 ## Results
 
-One run on real filings: 70 companies, from banks, insurers and REITs to utilities, airlines and chipmakers, the latest 10-K and 10-Q of each, 140 filings ([scorecard](reports/scorecard-20261211T033559Z.md)).
+One run on real filings: 70 companies, from banks, insurers and REITs to utilities, airlines and chipmakers, the latest 10-K and 10-Q of each, 140 filings ([scorecard](reports/scorecard-20261211T040306Z.md)).
 
 | | |
 |---|---|
-| Figures extracted | **1,494** |
-| Agree with the company's XBRL at printed precision | **1,429 / 1,445 (98.9%)** |
-| Tied to the exact row the model quoted | **1,473 / 1,494 (98.6%)** |
-| Agree with the company's earnings release | **1,125 / 1,145 (98.3%)** of the figures both documents show |
-| Accounting identities | **903 / 903** checkable pass (39 with the gap explained by the company's own tagged items) |
-| Cross-statement tie-outs | **319 / 333** pass; 14 flagged for a person |
-| Sent to review | **88 of 1,680 rows (5.2%)** |
-| Cost and speed | **$0.13 per filing** ($18.53 for the run, 398 model calls), 7.4 s per filing |
+| Figures extracted | **1,505** |
+| Agree with the company's XBRL at printed precision | **1,454 / 1,460 (99.6%)** |
+| Tied to the exact row the model quoted | **1,484 / 1,505 (98.6%)** |
+| Agree with the company's earnings release | **1,128 / 1,147 (98.3%)** of the figures both documents show |
+| Accounting identities | **911 / 911** checkable pass, 40 of them with the gap explained by the company's own tagged items |
+| Cross-statement tie-outs | **321 / 335** pass, 14 flagged for a person |
+| Quarter roll-ups and year-to-date checks | **317 / 319** pass |
+| Sent to review | **64 (4.2%)**, every one investigated: 7 proven by rules, 57 by the agent, citations verified on 62 |
+| Cost and speed | **$0.15 per filing** including the earnings release and investigations, 7.5 s to read a filing |
+| Quality checks on Athena and DuckDB | **16 / 16**, identical counts on both engines |
+| Ask: 22 graded test questions | **22 / 22**, including declining a forecast and a request to delete data |
 | Re-run with nothing new | 0 downloads, 0 model calls |
 
 The metric definitions were refined on 5 companies (the development set); `scorecard` reports them and every other company separately and saves each measurement under `reports/`:
 
 | | Development set (5) | Other companies (65) |
 |---|---|---|
-| Agree with XBRL | 110 / 110 | 1,319 / 1,335 (98.8%) |
-| Tagged by the company, missed by the model | 0 | 19 |
+| Agree with XBRL | 110 / 110 | 1,344 / 1,350 (99.6%) |
+| Tagged by the company, missed by the model | 0 | 8 |
 | Labeled cases correct (value, period, reported or not) | 100 / 100 | not labeled |
 
-**Where it disagreed, and why that is useful.** The 16 differences from XBRL are mostly lines that industry statements present differently, which is exactly what review is for: an insurer's premiums receivable read as accounts receivable, an airline's flight equipment purchases next to the capex line XBRL selects, total revenues including other income, cash with and without restricted cash. Every one was sent to review with the competing figures side by side. Of the 19 tagged values the model did not report, 11 come from one filing whose statements sit in an exhibit the run had not yet fetched for it, and most of the rest from a utility's combined filing covering several registrants.
+**Where it disagreed.** The 6 differences from XBRL are lines an industry presents its own way, which is what review is for: an insurer's premiums and reinsurance receivables read as accounts receivable, an oil company's total revenues including other income, an airline's flight equipment purchases next to the capex line the company tagged, and a utility's customer accounts line. Each went to review with both figures and the reason. The 2 failed roll-ups (quarters that don't add up to the year-to-date revenue at American Express and ConocoPhillips) are flagged the same way, and the 14 flagged tie-outs are gaps the filing doesn't explain with its own tagged items, mostly between balance-sheet cash and the cash flow statement. Of the 8 tagged values the model did not report, 5 come from one utility's combined 10-K, which carries several registrants' statements.
 
 XBRL is the company's own machine-readable tagging of the same filing, so agreement shows the model read the filing correctly, not that the company's numbers are right. It works as a calibration harness: it measures the model where an answer key exists, so the same checks can be trusted on documents that have none (private company financials, fund reports, untagged KPIs). The 100 labeled cases come from two independent LLM labelers that agreed on all of them and have not yet been reviewed by a person.
 
