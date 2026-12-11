@@ -68,6 +68,8 @@ EARNINGS_RELEASES = os.getenv("EARNINGS_RELEASES", "on").strip().lower() not in 
 _llm_tickers_env = os.getenv("LLM_TICKERS") or "ALL"
 LLM_TICKERS: list[str] | None = None if _llm_tickers_env.strip().upper() == "ALL" else _csv_list(_llm_tickers_env)
 LLM_FILINGS_PER_FORM = int(os.getenv("LLM_FILINGS_PER_FORM", "1"))
+# Most flagged rows investigated per run (rules first, the agent for the rest): a cost guard, not a target.
+INVESTIGATE_LIMIT = int(os.getenv("INVESTIGATE_LIMIT", "200"))
 
 # Metric definitions live in reference_data/metrics.yaml (versioned, reviewed data). This dict is a
 # read-only view of it for the rest of the code: kind = instant (balance sheet) or duration (period).

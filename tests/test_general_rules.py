@@ -6,6 +6,7 @@ from datetime import date
 from conftest import FIXTURES
 from src.agent.rules import line_was_shown
 from src.db import upsert
+from src.ingestion.filing_downloader import check_ingested_statements
 from src.ingestion.inline_xbrl import parse_inline_facts
 from src.ingestion.statements_document import find_statements_exhibit, missing_statements, submission_documents
 from src.reconciliation.grounding import printed_unit
@@ -175,3 +176,33 @@ def test_statements_filed_as_an_exhibit_are_found_and_parsed_with_the_filing():
     assert {x["value"] for x in facts if x["concept"] == "us-gaap:Assets"} >= {122_070 * M}
     # an exhibit that doesn't complete the statements is not taken
     assert find_statements_exhibit(primary, _submission(("EX-13", "e.htm", _exhibit(n_lines=2)))) is None
+
+
+def test_filings_ingested_earlier_get_the_statements_check(con, tmp_path, monkeypatch):
+    import src.ingestion.statements_document as sd
+    monkeypatch.setattr(sd, "RAW_DIR", tmp_path)
+    acc = "0000000001-26-000009"
+    primary = tmp_path / "primary.htm"
+    primary.write_bytes((FIXTURES / "sample_inline_10k.htm").read_bytes())
+    upsert(con, "filings", [{"accession": acc, "cik": "0000000001", "ticker": "ACME", "form_type": "10-K"}],
+           ["accession"])
+    upsert(con, "raw_documents", [{"accession": acc, "local_path": str(primary), "sha256": "abc"}], ["accession"])
+
+    class Sec:
+        asked = []
+
+        def filing_document(self, url):
+            self.asked.append(url)
+            return _submission(("10-K", "acme-10k.htm", "<html/>"), ("EX-13", "acme-ex13.htm", _exhibit())).encode()
+
+    stats = {}
+    check_ingested_statements(con, Sec(), ["ACME"], stats)
+    row = con.execute("SELECT status, exhibit_type, document_url FROM statements_documents WHERE accession = ?",
+                      [acc]).fetchone()
+    assert row[:2] == ("exhibit", "EX-13") and row[2].endswith("acme-ex13.htm")
+    assert stats["statements_in_exhibit"] == 1 and len(Sec.asked) == 1
+    # the exhibit's tagged facts are now the filing's
+    assert con.execute("SELECT count(*) FROM inline_facts WHERE accession = ? AND concept = 'us-gaap:Assets'",
+                       [acc]).fetchone()[0] >= 1
+    check_ingested_statements(con, Sec(), ["ACME"], stats)  # checked once per document
+    assert len(Sec.asked) == 1

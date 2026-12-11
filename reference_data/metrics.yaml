@@ -2,6 +2,9 @@
 # The extraction prompt, XBRL matching and reconciliation all read this file; no metric knowledge lives in code.
 # Change it by pull request, bump `version`, and add a line to `changelog`. Every extracted row records the
 # version it was produced with, so results can always be traced back to the definitions that made them.
+# What the model sees (definition, labels, excludes, statement, period) is part of the prompt, so changing it
+# makes every filing due for a new reading. The concept lists and sign are used by code only: `recheck` applies
+# a concept-list change without reading anything again (a sign change needs `extract --full-refresh`).
 #
 # sign: as_reported (default) keeps the sign shown in the statement (a net loss stays negative).
 #       magnitude stores the absolute amount, for metrics defined as an amount paid or received, which XBRL
@@ -14,8 +17,9 @@
 #       against XBRL like any metric but are not part of the labeled evaluation.
 # xbrl_concepts: concepts that mean exactly this metric. fallback_concepts: close but broader or narrower,
 #       used only when no exact concept is reported, and always sent to a person for review.
-version: "2026.12.11-1"
+version: "2026.12.11-2"
 changelog:
+  - "2026.12.11-2: concepts companies use on the face of their statements, found in the 70-company run: AccountsAndOtherReceivablesNetCurrent and AccountsAndNotesReceivableNet for receivables, Cash and CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations for cash (fallbacks); nothing the model sees changed"
   - "2026.12.11-1: cash and cash equivalents follow the company's own total line (a bank with no such total: cash and due from banks); the extraction prompt reads each metric as the company presents it on the face of its statement"
   - "2026.12.09-1: role field; support metrics stockholders_equity and total_liabilities_and_equity for the balance sheet identity checks (reference_data/identity_rules.yaml); core metric definitions unchanged"
   - "2026.12.08-4: wording clarified from label adjudication (no label changed): net income line naming when there is no preferred stock; capex line presented net of disposal proceeds"
@@ -86,7 +90,9 @@ metrics:
       - CashAndCashEquivalentsAtCarryingValue
       - CashAndDueFromBanks
     fallback_concepts:
+      - CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations
       - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents
+      - Cash
 
   inventory:
     statement: balance_sheet
@@ -111,6 +117,8 @@ metrics:
     fallback_concepts:
       - ReceivablesNetCurrent
       - AccountsNotesAndLoansReceivableNetCurrent
+      - AccountsAndOtherReceivablesNetCurrent
+      - AccountsAndNotesReceivableNet
 
   operating_cash_flow:
     statement: cash_flow_statement

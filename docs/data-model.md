@@ -6,10 +6,11 @@ Tables and views in the DuckDB database (`sql/schema.sql`). Silver and gold copi
 |---|---|
 | `companies` | ticker, name, CIK and SEC industry (SIC code and description) |
 | `filings`, `raw_documents`, `filing_chunks` | filing metadata, downloaded HTML, parsed text chunks |
+| `statements_documents` | where each filing's financial statements are: the primary document, or an exhibit such as Exhibit 13 (type, URL, hash), checked once per primary document |
 | `xbrl_facts` | one XBRL value per filing and metric (tag, period, fiscal period) |
-| `extracted_facts` | model output after normalization, with source quote, whether the quote is in the filing and in the chunk the model named, and the definitions version, prompt version, provider and model that produced it |
+| `extracted_facts` | model output after normalization, with source quote, whether the quote is in the filing and in the chunk the model named, and the document hash, definitions version, prompt version, provider and model that produced it |
 | `inline_facts`, `inline_parse_log` | every numeric fact tagged in each filing's inline XBRL, with its printed row; parse status and source hash per filing |
-| `reconciliation_results` | differences, the absolute tolerance used (printed precision) and the filing's materiality, status, severity, reason, review flags, grounding (where the value is tagged) |
+| `reconciliation_results` | differences, the absolute tolerance used (printed precision) and the filing's materiality, status, severity, reason, review flags, grounding (where the value is tagged), and the XBRL concept compared with and where it sits (the quoted statement row, elsewhere on the statement, only in the notes) |
 | `identity_checks` | accounting identity and cross-statement tie-out results per run, filing and rule, with the ontology version and category |
 | `validation_results` | value checks per run, filing and metric: sign, quarterly additivity, implied fourth quarter, year to date, year over year, restated comparatives, agreement with the earnings release |
 | `earnings_releases` | per 10-K/10-Q: the company's earnings release (8-K, Item 2.02): release accession and date, exhibit, document URL, status (found, none, failed) and why |

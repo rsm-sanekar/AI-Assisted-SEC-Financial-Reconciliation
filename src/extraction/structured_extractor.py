@@ -161,11 +161,13 @@ def extract_filing(con, llm: LLM, run_id: str, filing: dict, html: bytes | str) 
 def extraction_plan(con, llm: LLM, accessions: list[str], full_refresh: bool = False) -> tuple[list[str], list[str]]:
     """Split filings into (to_extract, already_done).
 
-    A filing is done when an earlier run extracted every metric for it with the same lineage: the document read
-    (its hash; the statements exhibit when the statements are filed as one), definitions version, prompt
-    version, provider and model. Changing any of them (a new metric, a reworded definition, a prompt edit,
-    another model, the statements found in an exhibit) makes the filing due again, so cached output never hides
-    a change. The model
+    A filing is done when an earlier run extracted every metric for it from the same reading: the same document
+    (its hash; the statements exhibit when the statements are filed as one), prompt version, provider and model.
+    The prompt version hashes everything the model sees, every metric's definition, labels, exclusions and
+    period included, so a new metric, a reworded definition or a prompt edit makes the filing due again, and so
+    does another model. A change in metrics.yaml the model doesn't see (the XBRL concepts a metric is checked
+    against) changes only the checks: `recheck` applies it without reading any filing again. Each row still
+    records the definitions version it was read with. The model
     matches by prefix because providers may return a dated id for the configured name.
     """
     if full_refresh or not accessions:
@@ -175,12 +177,12 @@ def extraction_plan(con, llm: LLM, accessions: list[str], full_refresh: bool = F
         SELECT e.accession FROM extracted_facts e
         JOIN raw_documents r ON r.accession = e.accession
         LEFT JOIN statements_documents s ON s.accession = e.accession AND s.status = 'exhibit'
-        WHERE list_contains(?, e.accession) AND e.definitions_version = ? AND e.prompt_version = ?
+        WHERE list_contains(?, e.accession) AND e.prompt_version = ?
           AND e.provider IS NOT DISTINCT FROM ? AND starts_with(e.model, ?)
           AND e.document_sha256 IS NOT DISTINCT FROM coalesce(s.sha256, r.sha256)
         GROUP BY e.accession, e.run_id
         HAVING count(DISTINCT e.metric) >= ?
-    """, [accessions, DEFINITIONS_VERSION, PROMPT_VERSION, provider, model, len(METRICS)]).fetchall()}
+    """, [accessions, PROMPT_VERSION, provider, model, len(METRICS)]).fetchall()}
     return [a for a in accessions if a not in done], [a for a in accessions if a in done]
 
 
@@ -287,11 +289,11 @@ def extract_releases(con, llm: LLM, run_id: str, accessions: list[str], full_ref
                e.release_accession, e.exhibit_type, e.local_path, e.document_url,
                (SELECT count(DISTINCT r.metric) FROM release_facts r
                 WHERE r.filing_accession = f.accession AND r.release_accession = e.release_accession
-                  AND r.definitions_version = ? AND r.prompt_version = ?
+                  AND r.prompt_version = ?
                   AND r.provider IS NOT DISTINCT FROM ? AND starts_with(r.model, ?)) AS done
         FROM filings f JOIN earnings_releases e ON e.filing_accession = f.accession AND e.status = 'found'
         WHERE f.accession IN ({', '.join('?' * len(accessions))}) ORDER BY f.ticker, f.period_end""",
-        [DEFINITIONS_VERSION, RELEASE_PROMPT_VERSION, provider, model, *accessions]).fetchall()
+        [RELEASE_PROMPT_VERSION, provider, model, *accessions]).fetchall()
     n = 0
     for acc, ticker, form, end, industry, rel_acc, exhibit, path, url, done in rows:
         stats["releases"] += 1

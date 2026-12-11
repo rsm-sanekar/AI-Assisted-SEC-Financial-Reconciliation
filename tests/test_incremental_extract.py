@@ -24,12 +24,17 @@ def test_same_lineage_is_skipped(con, fake_llm):
     assert extract_all(con, fake_llm, "r3", tickers=["ACME"], full_refresh=True) == len(METRICS)
 
 
-@pytest.mark.parametrize("change", ["definitions", "prompt", "model", "provider"])
+def test_a_definitions_change_the_model_does_not_see_needs_no_reread(con, fake_llm, monkeypatch):
+    # e.g. a concept added to a metric's XBRL list: the checks change, the reading doesn't
+    extract_all(con, fake_llm, "r1", tickers=["ACME"], full_refresh=False)
+    monkeypatch.setattr(se, "DEFINITIONS_VERSION", "next")
+    assert extraction_plan(con, fake_llm, [ACCESSION]) == ([], [ACCESSION])
+
+
+@pytest.mark.parametrize("change", ["prompt", "model", "provider"])
 def test_any_lineage_change_makes_the_filing_due(con, fake_llm, monkeypatch, change):
     extract_all(con, fake_llm, "r1", tickers=["ACME"], full_refresh=False)
-    if change == "definitions":
-        monkeypatch.setattr(se, "DEFINITIONS_VERSION", "next")
-    elif change == "prompt":
+    if change == "prompt":
         monkeypatch.setattr(se, "PROMPT_VERSION", "next")
     elif change == "model":
         fake_llm.model = "other-model"

@@ -289,19 +289,42 @@ def _ingest_filing(con, client: SecClient, co, filer_cik: str, f: dict, stats: d
         "accession": f["accession"], "local_path": str(path), "byte_size": len(content), "sha256": sha,
     }], ["accession"])
     stats["documents"] += 1
-    # where the statements are: this document, or an exhibit (statements filed as Exhibit 13)
-    where = check_statements_document(con, client, co.ticker, filer_cik, f["accession"], content, sha,
-                                      archive_url(filer_cik, f["accession"]))
+    _statements_and_facts(con, client, co.ticker, filer_cik, f["accession"], content, sha, stats)
+    log(logger, "filing_ingested", ticker=co.ticker, accession=f["accession"], form=f["form_type"], filer_cik=filer_cik)
+
+
+def _statements_and_facts(con, client, ticker: str, cik: str, accession: str, content: bytes, sha: str,
+                          stats: dict) -> None:
+    """Find where the filing's statements are (this document, or an exhibit such as Exhibit 13) and parse the
+    tagged facts of that document set; unchanged documents keep their parsed facts."""
+    where = check_statements_document(con, client, ticker, cik, accession, content, sha, archive_url(cik, accession))
     docs, set_sha = [content], sha
     if where["status"] == "exhibit":
         docs.append(Path(where["local_path"]).read_bytes())
         set_sha = document_set_sha(sha, where["sha256"])
         stats["statements_in_exhibit"] = stats.get("statements_in_exhibit", 0) + 1
     last = con.execute("SELECT source_sha256 FROM inline_parse_log WHERE accession = ? AND status <> 'failed'",
-                       [f["accession"]]).fetchone()
-    if not last or last[0] != set_sha:  # unchanged documents keep their parsed facts
-        stats["inline_facts"] = stats.get("inline_facts", 0) + store_inline_facts(con, f["accession"], docs, set_sha)["facts"]
-    log(logger, "filing_ingested", ticker=co.ticker, accession=f["accession"], form=f["form_type"], filer_cik=filer_cik)
+                       [accession]).fetchone()
+    if not last or last[0] != set_sha:
+        stats["inline_facts"] = stats.get("inline_facts", 0) + store_inline_facts(con, accession, docs, set_sha)["facts"]
+
+
+def check_ingested_statements(con, client, tickers: list[str], stats: dict) -> None:
+    """Filings ingested before the statements check existed (or whose document changed) get it now. Reads the
+    saved documents; the SEC is asked for the full submission only when a document lacks its statements."""
+    if not tickers:
+        return
+    rows = con.execute(f"""
+        SELECT f.ticker, f.cik, f.accession, r.local_path, r.sha256
+        FROM filings f JOIN raw_documents r USING (accession)
+        LEFT JOIN statements_documents s ON s.accession = f.accession AND s.primary_sha256 = r.sha256
+        WHERE s.accession IS NULL AND f.ticker IN ({', '.join('?' * len(tickers))})""", list(tickers)).fetchall()
+    for ticker, cik, accession, path, sha in rows:
+        try:
+            _statements_and_facts(con, client, ticker, cik, accession, Path(path).read_bytes(), sha, stats)
+            stats["statements_checked"] = stats.get("statements_checked", 0) + 1
+        except Exception as e:  # one unreadable document doesn't stop the rest; it is tried again next run
+            log(logger, "statements_check_failed", ticker=ticker, accession=accession, error=str(e)[:300])
 
 
 def ingest(con, client: SecClient | None = None, companies=COMPANIES, tickers: list[str] | None = None,
@@ -313,13 +336,16 @@ def ingest(con, client: SecClient | None = None, companies=COMPANIES, tickers: l
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     stats = {"mode": mode, "companies": 0, "new_filings": 0, "unchanged_companies": 0, "filings": 0,
              "documents": 0, "downloaded": 0, "xbrl_facts": 0, "failed_companies": []}
+    done = []
     for co in resolve_ciks(client, companies):
         try:
             ingest_company(con, client, co, stats, mode=mode, since=since)
             stats["companies"] += 1
-        except Exception as e:  # keep going: one bad company shouldn't stop the other 39
+            done.append(co.ticker)
+        except Exception as e:  # keep going: one bad company shouldn't stop the others
             log(logger, "company_ingest_failed", ticker=co.ticker, error=str(e)[:300])
             stats["failed_companies"].append(co.ticker)
+    check_ingested_statements(con, client, done, stats)
     return stats
 
 

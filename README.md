@@ -1,10 +1,21 @@
 # fin-recon-ai
 
-**LLM extraction of financial metrics from SEC filings, where the model only reads and deterministic code decides.**
-
-The pipeline pulls 10-K and 10-Q filings from SEC EDGAR, has an LLM extract ten financial metrics with a verbatim quote for each, and checks every value without the model: against the company's own XBRL at the precision the company printed it, against the exact line the company tagged in the filing, against the company's earnings press release (a separate document, published before the filing), and against the checks a financial data team runs before publishing (accounting identities, cross-statement tie-outs, period roll-ups, year-over-year review, restated comparatives). A versioned financial ontology defines every metric and relationship and learns which line each company uses. Where the data already proves why a value is wrong (scale, sign, another period, a value the model missed), code writes the finding; only the rest go to a tool-using investigation agent, whose citations are then checked against the database. A person decides. Everything lands in an S3 data lake queried with Athena, is monitored with email alerts, and can be explored by asking questions in plain English, answered only from the data with the evidence shown.
+**An LLM reads SEC filings. Deterministic code decides whether it read them right.**
 
 [![tests](https://github.com/rsm-sanekar/fin-recon-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/rsm-sanekar/fin-recon-ai/actions/workflows/tests.yml)
+![python](https://img.shields.io/badge/python-3.11-blue)
+![duckdb](https://img.shields.io/badge/DuckDB-pipeline-yellow)
+![aws](https://img.shields.io/badge/AWS-S3%20%C2%B7%20Glue%20%C2%B7%20Athena%20%C2%B7%20SNS-orange)
+![terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC)
+
+The pipeline pulls 10-K and 10-Q filings for 70 companies from SEC EDGAR and has an LLM extract ten financial metrics, each with a verbatim quote from the filing. Then it checks every value without the model:
+
+- against the company's own XBRL, on the face of the statement, at the precision the company printed it
+- against the exact line the company tagged in the filing
+- against the company's earnings press release, a separate document published before the filing
+- against the checks a financial data team runs before publishing: accounting identities, cross-statement tie-outs, quarter roll-ups, year-over-year review and restated comparatives
+
+When the data already proves why a value is wrong (scale, sign, another period, a missed line), code writes the finding. Only the rest go to a tool-using investigation agent, whose citations are then checked against the database. A person decides. Results land in an S3 data lake served through Athena, with monitoring, email alerts, a review app, and a question box that answers only from the data and shows its evidence.
 
 ```mermaid
 flowchart LR
@@ -12,7 +23,7 @@ flowchart LR
     ING --> EXT[LLM extract<br/>value + quote]
     ING --> RELS[Earnings release<br/>8-K exhibit 99.1]
     RELS --> CHK
-    EXT --> CHK[Check<br/>XBRL precision, tagged line,<br/>tie-outs, periods, analytics,<br/>second source]
+    EXT --> CHK[Check<br/>statement line, precision,<br/>tie-outs, periods, analytics,<br/>second source]
     CHK -->|flagged| RULES[Rules<br/>cause proven by the data]
     RULES -->|unexplained| AGT[Investigation agent<br/>read-only tools]
     RULES --> REV[Human review]
@@ -22,34 +33,41 @@ flowchart LR
     QG --> LAKE[(S3 lake<br/>bronze / silver / gold)]
     LAKE --> ATH[Glue + Athena]
     QG --> MON[Monitor<br/>email alerts]
-    ATH --> APP[App pages<br/>served from the lake]
+    ATH --> APP[Review app<br/>served from the lake]
     ONT -.-> ASK[Ask<br/>sandboxed SQL + evidence]
 ```
 
 ## Results
 
-On real SEC filings: Tesla, Amazon, Apple, Microsoft and JPMorgan, latest 10-K and 10-Q each, 12 metrics per filing.
+One run on real filings: 70 companies, from banks, insurers and REITs to utilities, airlines and chipmakers, the latest 10-K and 10-Q of each, 140 filings ([scorecard](reports/scorecard-20261211T033559Z.md)).
 
 | | |
 |---|---|
-| Labeled cases correct (value, period, reported or not) | **100 / 100** |
-| Agreement with the company's XBRL, where both have a value | **110 / 110** |
-| Values tied to the exact line the model quoted | **108 / 110** (the other 2 came from a repeated table in MD&A) |
-| Accounting identities | 50 pass, 2 pass with the gap explained by the company's own tagged items, 8 not checkable |
-| Cost and speed | **$0.067 per filing**, about 7 s |
+| Figures extracted | **1,494** |
+| Agree with the company's XBRL at printed precision | **1,429 / 1,445 (98.9%)** |
+| Tied to the exact row the model quoted | **1,473 / 1,494 (98.6%)** |
+| Agree with the company's earnings release | **1,125 / 1,145 (98.3%)** of the figures both documents show |
+| Accounting identities | **903 / 903** checkable pass (39 with the gap explained by the company's own tagged items) |
+| Cross-statement tie-outs | **319 / 333** pass; 14 flagged for a person |
+| Sent to review | **88 of 1,680 rows (5.2%)** |
+| Cost and speed | **$0.13 per filing** ($18.53 for the run, 398 model calls), 7.4 s per filing |
 | Re-run with nothing new | 0 downloads, 0 model calls |
-| Same 19 quality checks on Athena and DuckDB | 19 / 19 pass, identical counts on every check |
-| Ask: 22 test questions, graded against answers computed from the database | **22 / 22**, including declining a forecast and a request to delete data |
 
-These were measured before matching moved from a percentage tolerance to printed precision. The metric definitions were refined on 5 companies (the development set); `scorecard` reports them and every other company separately (`reference_data/evaluation_sets.yaml`) and saves each measurement under `reports/`.
+The metric definitions were refined on 5 companies (the development set); `scorecard` reports them and every other company separately and saves each measurement under `reports/`:
 
-XBRL is the company's own machine-readable tagging of the same filing, so agreement with it shows the model read the filing correctly, not that the company's numbers are right; it is a calibration harness that measures the model where an answer key exists, so the same checks can be trusted on documents that have none.
+| | Development set (5) | Other companies (65) |
+|---|---|---|
+| Agree with XBRL | 110 / 110 | 1,319 / 1,335 (98.8%) |
+| Tagged by the company, missed by the model | 0 | 19 |
+| Labeled cases correct (value, period, reported or not) | 100 / 100 | not labeled |
 
-Read these with care: the labels come from two independent LLM labelers that agreed on all 100 cases and have not yet been reviewed by a person; the metric definitions were refined on the same filings, so this is a development-set result; and with no wrong extractions in this run, error detection wasn't exercised. A held-out evaluation is next on the roadmap.
+**Where it disagreed, and why that is useful.** The 16 differences from XBRL are mostly lines that industry statements present differently, which is exactly what review is for: an insurer's premiums receivable read as accounts receivable, an airline's flight equipment purchases next to the capex line XBRL selects, total revenues including other income, cash with and without restricted cash. Every one was sent to review with the competing figures side by side. Of the 19 tagged values the model did not report, 11 come from one filing whose statements sit in an exhibit the run had not yet fetched for it, and most of the rest from a utility's combined filing covering several registrants.
+
+XBRL is the company's own machine-readable tagging of the same filing, so agreement shows the model read the filing correctly, not that the company's numbers are right. It works as a calibration harness: it measures the model where an answer key exists, so the same checks can be trusted on documents that have none (private company financials, fund reports, untagged KPIs). The 100 labeled cases come from two independent LLM labelers that agreed on all of them and have not yet been reviewed by a person.
 
 ## How it works
 
-**1. Ingest.** SEC submissions, Company Facts (XBRL) and filing HTML for any SEC filer, 70 companies by default (`reference_data/companies.yaml`). Each company keeps a watermark, so a run downloads only what was filed since. Every version of every tracked XBRL value is kept as a slowly changing dimension (type 2) with business and system time, so restatements are visible: about 41,000 versions across 40 companies, about 2,000 of them revisions. Inline XBRL tags are parsed from each filing, so the pipeline knows which number sits on which printed line. When the filing's own tags show no balance sheet or income statement (IBM files its statements as Exhibit 13), the exhibit that holds them is found in the full submission, and the model reads that instead.
+**1. Ingest.** SEC submissions, Company Facts (XBRL) and filing HTML for any SEC filer, 70 companies by default (`reference_data/companies.yaml`). Each company keeps a watermark, so a run downloads only what was filed since. Every version of every tracked XBRL value is kept as a slowly changing dimension (type 2) with business and system time, so restatements are visible: about 71,000 versions across 70 companies, about 4,600 of them revisions. Inline XBRL tags are parsed from each filing, so the pipeline knows which number sits on which printed line. When the filing's own tags show no balance sheet or income statement (IBM files its statements as Exhibit 13), the exhibit that holds them is found in the full submission, and the model reads that instead.
 
 **2. Extract.** The model gets the relevant statement tables and must answer through a forced tool call validated with Pydantic: value as printed, scale, period, a verbatim source quote and a confidence. Prompts are built from versioned metric definitions, and every row records the definitions, prompt, provider and model that produced it. Filings already extracted with the same lineage are skipped. Every quote is checked in code: it must appear in the filing, and in the very chunk the model said it came from.
 
@@ -102,7 +120,7 @@ The app (`streamlit run src/review/streamlit_app.py`) opens on an overview of ev
 | Infrastructure | Terraform (remote state in S3), IAM, SNS, AWS Budgets |
 | Orchestration | CLI, Airflow DAG (paused until switched on), Docker Compose |
 | App | Streamlit, Altair |
-| Quality | pytest (244 tests), GitHub Actions in three time zones, checkov, shellcheck |
+| Quality | pytest (257 tests), GitHub Actions in three time zones, checkov, shellcheck |
 
 ## Quick start
 
@@ -138,7 +156,8 @@ src/
   ask/             question answering, SQL sandbox, graded test set
   llm/             provider-neutral interface and adapters
   review/          Streamlit app
-reference_data/    versioned definitions and rules
+reference_data/    versioned companies, definitions, ontology and rules
+reports/           saved scorecards, one per measurement
 sql/               schema, quality checks, lake datasets
 infra/             Terraform (state bootstrap, lake) and the IAM smoke test
 dags/              Airflow DAG
@@ -147,7 +166,8 @@ docs/              design and operation, data model, evaluation
 
 ## Roadmap
 
-- **Results beyond the development set:** XBRL agreement, grounding and checks on every company outside the 5 the definitions were refined on.
+- **Planted-error test:** inject scale, sign, wrong-column, neighbouring-line and small-typo errors into real extractions and measure how many each check catches, and how often clean rows are flagged.
+- **Labels reviewed by a person**, and labeled cases beyond the development set.
 - **Model comparison** on the same cases, for accuracy and cost.
 
 More detail: [design and operation](docs/design.md), [data model](docs/data-model.md), [evaluation](docs/evaluation.md).

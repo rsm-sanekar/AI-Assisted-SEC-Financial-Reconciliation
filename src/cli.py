@@ -65,7 +65,7 @@ def main(argv=None):
     p.add_argument("paths", nargs="*", help="label-agreement: two label files to compare; ask: the question")
     p.add_argument("--run-id")
     p.add_argument("--limit", type=int, default=None,
-                   help="extract: max filings (cheap test runs); investigate: max flagged rows (default 50); "
+                   help="extract: max filings (cheap test runs); investigate: max flagged rows (default INVESTIGATE_LIMIT, 200); "
                         "ask-eval: max questions")
     p.add_argument("--only", help="ask-eval: comma-separated question ids")
     p.add_argument("--test-alert", action="store_true",
@@ -168,13 +168,16 @@ def main(argv=None):
 
 def _recheck(con, a) -> None:
     """Apply the current rules to everything already extracted, run by run, without reading any filing again:
-    earnings releases (looked up and read only where missing), reconcile, investigate (rules first; a finding
+    the XBRL figures chosen again from saved Company Facts, earnings releases (looked up and read only where missing), reconcile, investigate (rules first; a finding
     is reused while its evidence is unchanged), quality and evaluate. Then publish and monitor once."""
     runs = [r for (r,) in con.execute(
         "SELECT DISTINCT run_id FROM current_extracted_facts ORDER BY run_id").fetchall()]
     if not runs:
         print("recheck: nothing extracted yet; run `all` first", file=sys.stderr)
         raise SystemExit(2)
+    # the XBRL figure for each metric, chosen again with the current concept lists (offline, from saved files)
+    from src.ingestion.filing_downloader import reselect_xbrl_facts
+    print(json.dumps({"step": "xbrl-facts", "result": reselect_xbrl_facts(con)}, default=str))
     attempted: list[str] = []
     for run_id in runs:
         _run_chain(con, ["releases", "reconcile", "investigate", "quality", "evaluate"], run_id, a, attempted)
@@ -250,8 +253,9 @@ def _run_step(con, cmd: str, run_id: str | None, a) -> tuple[object, str]:
         return {"results": reconcile(con, run_id)}, "success"
     if cmd == "investigate":
         from src.agent.investigator import investigate_flagged, pending_investigations
+        from src.config import INVESTIGATE_LIMIT
         from src.llm import get_llm
-        ids = pending_investigations(con, run_id, a.limit or 50, redo=a.full_refresh)
+        ids = pending_investigations(con, run_id, a.limit or INVESTIGATE_LIMIT, redo=a.full_refresh)
         if not ids:  # nothing flagged, or every finding still current
             return {"investigated": 0, "pending": 0}, "success"
         stats: dict = {}

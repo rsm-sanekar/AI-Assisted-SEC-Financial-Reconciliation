@@ -9,4 +9,8 @@ Reported metrics:
 - **On verified labels:** case accuracy (found exactly when reported, with the right value and period), field detection, numeric, unit, period and citation accuracy; **error detection** recall and precision (were wrong extractions sent to review, and were reviewed rows actually wrong), with the list of errors and any missed ones, and how many of the scored labels a person checked (`labels_human_checked`).
 - **Operational:** human review rate, XBRL agreement, quoted-row grounding rate (share of extracted values tied to the exact row the model quoted) with the full grounding breakdown, identity check results by status, extraction latency (avg and p95), LLM failure rate, tokens and cost per record by model.
 
+## Scorecard
+
+`python -m src.cli scorecard` measures the current results with no labels and no model calls, and saves them under `reports/` (never overwritten; each records the commit, definitions, ontology and models). It reports the development set (`reference_data/evaluation_sets.yaml`, the companies the definitions were refined on) and every other company side by side: agreement with XBRL at printed precision and why the rest differ, tagged values the model missed, grounding, identities and tie-outs, period checks, the earnings-release cross-check, what went to review and how the findings were made, and the cost and time of the model calls behind those results.
+
 A note on XBRL: the filing text and its XBRL come from the same filing, so agreement with XBRL is a cross-representation consistency check, not independent ground truth. It is reported separately from label-based accuracy.
