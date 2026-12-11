@@ -88,6 +88,8 @@ XBRL is the company's own machine-readable tagging of the same filing, so agreem
 
 **8. Monitor.** Per-run metrics feed a pipeline-health page and seven alert rules kept as versioned data; new alerts go out once each, by email through AWS SNS or to Slack.
 
+![Pipeline health: runs, cost, freshness and open issues](docs/images/pipeline-health.png)
+
 **9. Ask.** Questions in plain English, answered only from the data through the agent's tools and SQL in a locked in-memory sandbox. Every answer shows its SQL and evidence, and a 22-question test set is graded automatically.
 
 <p align="center">
