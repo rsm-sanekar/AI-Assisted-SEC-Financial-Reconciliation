@@ -228,7 +228,7 @@ ALTER TABLE investigations ADD COLUMN IF NOT EXISTS citation_checks VARCHAR;   -
 ALTER TABLE investigations ADD COLUMN IF NOT EXISTS recommended_value DOUBLE;
 ALTER TABLE investigations ADD COLUMN IF NOT EXISTS evidence_fingerprint VARCHAR;
 
--- Accounting identity checks on extracted values, per run and filing (rules: reference_data/identity_rules.yaml)
+-- Accounting identity checks on extracted values, per run and filing (rules: the relationships in reference_data/ontology.yaml)
 CREATE TABLE IF NOT EXISTS identity_checks (
     run_id          VARCHAR NOT NULL,
     accession       VARCHAR NOT NULL,

@@ -12,6 +12,19 @@ Two scopes, because SEC data is free and LLM calls are not:
 
 The labeled evaluation set covers 5 companies (TSLA, AMZN, AAPL, MSFT, JPM): 10 filings × 10 metrics = 100 cases. Fiscal years differ across the companies (Microsoft ends in June, Apple in September, Walmart in January), which tests period matching.
 
+## The checks, one by one
+
+Scale, sign and period are normalized in code first. Then, without the model:
+
+- *Against the statement line, at printed precision:* each value is compared with the figure on the face of its statement, found from the filing's own tags: the concept the company tagged on the row the model quoted, otherwise the metric's concepts where they appear on the statement. A figure the company tags only in the notes (an insurer's inventory) is reported as not presented on the statement, not as a value the model missed. The tolerance comes from the XBRL `decimals` attribute (a value reported in millions must agree to the million, rounding at most 2 units, as in the XBRL US DQC rules). A percentage would let a $2 billion error pass on $400 billion of revenue. A difference beyond rounding is graded by materiality (0.5% of revenue or total assets, whichever is smaller) and diagnosed as wrong period, sign flip or 10³/10⁶/10⁹ scale error where it is one.
+- *Against the tagged line:* did the company tag this value on the very row the model quoted? This catches a right number read from the wrong place.
+- *Accounting identities and cross-statement tie-outs:* assets = liabilities + equity and parts within totals, plus net income to the cash flow statement, operating + investing + financing = change in cash, cash to the cash flow statement, and gross profit footing. Terms can be extracted figures or lines the company tagged; a gap passes only if it equals items the company itself tagged (noncontrolling interests, FX effects, restricted cash, held-for-sale cash), to the printed rounding. The ontology names those items as families of concept names, so naming variants and a company's own extension concepts count, and lists lookalikes that never explain a gap (a gain on sale). A cash gap below the clearly trivial threshold (5% of materiality) passes as trivial; any other unexplained gap in a warning-level rule is flagged rather than failed.
+- *Across periods:* this quarter plus the earlier quarters (each from its own 10-Q) must equal the year-to-date figure; full year minus nine months must leave a fourth quarter that respects the sign rule; amounts paid year to date never shrink from one quarter to the next. When a filing recasts its prior periods (a spin-off moved to discontinued operations), earlier filings are on another basis, so these checks are reported as not checkable instead of failing.
+- *Analytical review:* sign rules, a year-over-year band per metric, and whether the prior-year column still shows what was originally reported (otherwise the company restated it).
+- *Against the earnings release:* each figure the release shows must match the same statement line in the filing for the same period, at the precision the release printed it ($57.0 billion is to the hundred million); the release is read from its GAAP statement tables, not its headlines; a difference is flagged with both values and which of them the model's reading agrees with.
+
+The reconciliation grid comes from the metric definitions, so every filing gets a row for every metric, even one the model left out of its answer.
+
 ## Reconciliation rules
 
 Values are compared at the precision the company reported them, not as a percentage. The unit comes from the XBRL `decimals` attribute (`-6` means millions); without it, from the printed digits. The tolerances follow the XBRL US Data Quality Committee's rounding rule (DQC_0004).

@@ -18,7 +18,7 @@ python -m src.cli publish           # bronze files + silver / gold Parquet to th
 python -m src.cli publish --lake data/lake            # local dry run: same files in a folder, no AWS
 python -m src.cli lake-quality      # the same quality checks on Athena, compared with DuckDB
 python -m src.cli ontology          # rebuild the ontology tables, learned company mappings and semantic layer
-python -m src.cli scorecard         # current results, development set vs other companies; saved under reports/
+python -m src.cli scorecard         # current results, development set vs validation set; saved under reports/
 python -m src.cli monitor           # refresh run metrics and peer groups, raise alerts (Slack if configured)
 python -m src.cli ask "Which company had the highest operating margin?"   # one question, answered from the data
 python -m src.cli ask-eval --limit 5                # score the Ask tab on reference_data/ask_questions.yaml

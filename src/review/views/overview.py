@@ -41,8 +41,9 @@ c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Companies", companies, help=f"{filings} filings ingested from SEC EDGAR")
 c2.metric("Filings read by the model", k[0])
 c3.metric("Figures extracted", f"{k[1]:,}")
-c4.metric("Match the company's XBRL", f"{k[3]:,} of {k[2]:,}",
-          help="Where both the model and XBRL have a value, compared at the precision the company printed it.")
+c4.metric("Match the company's XBRL", f"{k[3] / k[2]:.1%}" if k[2] else "none",
+          help=f"{k[3]:,} of {k[2]:,} figures where both the model and XBRL have a value, compared at the "
+               "precision the company printed it.")
 c5.metric("Waiting for a person", k[4], help="Flagged rows not yet approved, rejected or corrected.")
 st.caption(f"Model spend so far: {usd(spend) if priced else 'not priced'} across {len(calls):,} calls.")
 

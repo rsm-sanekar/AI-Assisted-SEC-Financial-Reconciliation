@@ -1,4 +1,4 @@
-"""The scorecard splits current results into the development set and every other company, and freezes them."""
+"""The scorecard splits current results into the development set and the validation set, and freezes them."""
 import json
 
 import pytest
@@ -13,7 +13,7 @@ def test_scorecard_on_pipeline_output(pipeline_con, monkeypatch, tmp_path):
     monkeypatch.setattr(sc, "evaluation_sets", lambda: EvaluationSets(
         version="t", development=DevelopmentSet(tickers=["TSLA"], why="test")))
     card = scorecard(pipeline_con)
-    dev, oos = card["groups"]["development"], card["groups"]["other"]
+    dev, oos = card["groups"]["development"], card["groups"]["validation"]
     assert dev == {"filings": 0} and oos["companies"] == 1 and oos["filings"] == 1
     assert oos["xbrl"] == {**oos["xbrl"], "compared": 5, "matched": 3, "agreement": 0.6}
     assert oos["xbrl"]["why_not"] == {"unit_scale_mismatch": 1, "material_difference": 1}
@@ -26,7 +26,7 @@ def test_scorecard_on_pipeline_output(pipeline_con, monkeypatch, tmp_path):
     assert "| Match XBRL at printed precision |  | 3 / 5 (60.0%) | 3 / 5 (60.0%) |" in md
     assert oos["cost_per_filing_usd"] is None or oos["model_calls"] > 0
     json_path, md_path = save(card, tmp_path)
-    assert json.loads(json_path.read_text())["groups"]["other"]["filings"] == 1
+    assert json.loads(json_path.read_text())["groups"]["validation"]["filings"] == 1
     with pytest.raises(FileExistsError):  # a recorded scorecard is never overwritten
         save(card, tmp_path)
 

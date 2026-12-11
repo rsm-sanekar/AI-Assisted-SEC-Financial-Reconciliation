@@ -17,18 +17,23 @@ changed, so it runs every day, even when extract found nothing new (ingest alone
 lake_quality runs the same checks on Athena and fails when they disagree with DuckDB. Both need LAKE_URI and AWS
 credentials for the pipeline role in the worker's environment (for example AWS_PROFILE=fin-recon-pipeline).
 
+The worker needs this project and its requirements installed (Airflow itself is not in requirements.txt: the DAG
+runs in an existing Airflow deployment). PROJECT_DIR defaults to the repository this file sits in.
+
 monitor refreshes the run metrics and raises alerts (email through SNS when ALERT_SNS_TOPIC_ARN is set). It runs after every
 other task has finished, failed or not (trigger_rule all_done), so a failed run still alerts.
 """
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.utils.trigger_rule import TriggerRule
 
-PROJECT_DIR = "/opt/airflow/fin-recon-ai"
+PROJECT_DIR = os.getenv("PROJECT_DIR", str(Path(__file__).resolve().parents[1]))
 RUN_ID = "{{ ts_nodash }}"
 
 default_args = {"retries": 2, "retry_delay": timedelta(minutes=5)}

@@ -292,7 +292,7 @@ DevelopmentSet = TickerSet
 
 
 class EvaluationSets(BaseModel):
-    """development: the metric definitions were refined on these. Every other company is reported separately."""
+    """development: the metric definitions were refined on these. Every other company is the validation set."""
     version: str
     changelog: list[str] = []
     development: TickerSet

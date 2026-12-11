@@ -1,7 +1,8 @@
-"""Scorecard: how the current results look, split into the development set and every other company.
+"""Scorecard: how the current results look, split into the development set and the validation set.
 
 The metric definitions were refined on the development set (reference_data/evaluation_sets.yaml), so its
-numbers are a development-set result. Every other company is reported separately. This reads the latest result per
+numbers are a development-set result. Every other company is the validation set: checks and concept lists were
+adjusted after reviewing its results, so it is not a held-out test. This reads the latest result per
 filing and metric, with no labels and no model calls, and reports each group side by side:
 
     agreement with the company's XBRL at printed precision, and why the rest differ
@@ -33,16 +34,16 @@ def _ratio(n: int, d: int) -> float | None:
     return round(n / d, 4) if d else None
 
 
-GROUPS = (("development", "Development set"), ("other", "Other companies"), ("all", "All"))
+GROUPS = (("development", "Development set"), ("validation", "Validation set"), ("all", "All"))
 
 
 def _group_accessions(con) -> dict[str, list[str]]:
     dev = set(evaluation_sets().development.tickers)
-    groups: dict[str, list[str]] = {"development": [], "other": []}
+    groups: dict[str, list[str]] = {"development": [], "validation": []}
     for acc, ticker in con.execute(
             "SELECT DISTINCT accession, ticker FROM current_reconciliation_results ORDER BY 2, 1").fetchall():
-        groups["development" if ticker in dev else "other"].append(acc)
-    groups["all"] = groups["development"] + groups["other"]
+        groups["development" if ticker in dev else "validation"].append(acc)
+    groups["all"] = groups["development"] + groups["validation"]
     return groups
 
 
@@ -184,7 +185,7 @@ def to_markdown(card: dict) -> str:
         f"Commit {card['git_commit']} · definitions {card['definitions_version']} · ontology "
         f"{card['ontology_version']} · models {', '.join(card['models']) or 'n/a'}",
         f"Development set (definitions refined on these): {', '.join(card['development_tickers'])}. "
-        "Every other company is reported separately.",
+        "Every other company is the validation set (checks were adjusted after reviewing its results).",
         "",
         "| | " + " | ".join(name for name, _ in cols) + " |",
         "|---|" + "---|" * len(cols),

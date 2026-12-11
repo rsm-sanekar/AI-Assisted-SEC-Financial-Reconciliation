@@ -31,7 +31,7 @@ def test_app_opens_on_the_overview(app_db):
     assert at.title[0].value == "AI-Assisted SEC Financial Reconciliation"
     labels = [m.label for m in at.metric]
     assert labels[:2] == ["Companies", "Filings read by the model"]
-    assert at.metric[3].value == "3 of 5"  # the fixture's matches, compared at printed precision
+    assert at.metric[3].value == "60.0%"  # 3 of 5 in the fixture, compared at printed precision
 
 
 def test_review_queue(app_db):

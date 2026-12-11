@@ -1,6 +1,6 @@
 # Infrastructure (Terraform)
 
-The AWS side of the lake, all in code. Applied and verified: the smoke test below passes all 16 checks. Two stacks:
+The AWS side of the lake, all in code. Applied and verified: the smoke test below passes all 16 checks. AWS resources use the project's short name, `fin-recon` (bucket, role, Glue databases, Athena workgroup); renaming them would mean recreating the bucket and copying the lake, for no change in behavior. Two stacks:
 
 | Stack | Creates | State |
 |---|---|---|

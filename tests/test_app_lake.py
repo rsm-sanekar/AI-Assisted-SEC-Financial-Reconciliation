@@ -127,7 +127,7 @@ def test_read_pages_render_from_the_lake(lake_app, page):
 
 def test_overview_numbers_match_the_local_pipeline(lake_app):
     at = _run(APP / "views" / "overview.py")
-    assert at.metric[3].value == "3 of 5"
+    assert at.metric[3].value == "60.0%"  # 3 of 5
 
 
 def test_latest_runs_only_for_run_partitioned_tables(lake_app):
