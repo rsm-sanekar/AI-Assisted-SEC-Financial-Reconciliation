@@ -133,7 +133,7 @@ def test_alerts_by_email_through_sns(pipeline_con):
     assert out["channel"] == "email" and len(sns.sent) == 1
     mail = sns.sent[0]
     assert mail["topic"].endswith("fin-recon-alerts") and len(mail["subject"]) < 100 and "\n" not in mail["subject"]
-    assert mail["subject"].startswith("fin-recon-ai: ") and mail["subject"].endswith("new alerts (error)")
+    assert mail["subject"].startswith("AI-Assisted SEC Financial Reconciliation: ") and mail["subject"].endswith("new alerts (error)")
     assert "[error] publish failed" in mail["message"] and "alert_rules.yaml" in mail["message"]
     assert run_alerts(con, sns_client=sns, topic_arn="arn:x")["delivered"] == 0 and len(sns.sent) == 1
 
@@ -152,5 +152,5 @@ def test_cli_test_alert_goes_through_sns(pipeline_con, monkeypatch, capsys):
     cli.main(["monitor", "--test-alert", "--run-id", PIPELINE_RUN])
     out = json.loads(capsys.readouterr().out)
     assert out["status"] == "success" and out["result"]["test_alert_sent_to"] == ["email"]
-    assert sns.sent[0]["subject"] == "fin-recon-ai [info]: test alert: delivery works"
+    assert sns.sent[0]["subject"] == "AI-Assisted SEC Financial Reconciliation [info]: test alert: delivery works"
     assert out["result"]["channel"] == "email" and len(sns.sent) == 2  # the test, then the real alerts

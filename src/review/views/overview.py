@@ -8,7 +8,7 @@ from src.evaluation.metrics import call_costs
 from src.review.common import usd
 from src.review.source import CURRENT_RUNS, describe, page_data, redact
 
-st.title("fin-recon-ai")
+st.title("AI-Assisted SEC Financial Reconciliation")
 st.markdown(
     "An LLM reads SEC 10-K and 10-Q filings and pulls out key financial figures, each with the exact line it "
     "came from. Every figure is then checked **without the model**: against the company's own XBRL data, against "

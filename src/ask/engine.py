@@ -20,7 +20,7 @@ from src.logging_utils import get_logger, log
 
 logger = get_logger(__name__)
 
-SYSTEM = """You answer questions about the data of fin-recon-ai, a pipeline that ingests SEC 10-K and 10-Q filings
+SYSTEM = """You answer questions about the data of AI-Assisted SEC Financial Reconciliation, a pipeline that ingests SEC 10-K and 10-Q filings
 for about 70 companies, extracts 10 financial metrics from them with an LLM, checks every value against the
 company's own XBRL, runs accounting identity checks, tracks restatements, compares peers, and logs every run.
 

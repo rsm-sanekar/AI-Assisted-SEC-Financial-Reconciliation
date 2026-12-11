@@ -1,8 +1,8 @@
-# fin-recon-ai
+# AI-Assisted SEC Financial Reconciliation
 
 **An LLM reads SEC filings. Deterministic code decides whether it read them right.**
 
-[![tests](https://github.com/rsm-sanekar/fin-recon-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/rsm-sanekar/fin-recon-ai/actions/workflows/tests.yml)
+[![tests](https://github.com/rsm-sanekar/AI-Assisted-SEC-Financial-Reconciliation/actions/workflows/tests.yml/badge.svg)](https://github.com/rsm-sanekar/AI-Assisted-SEC-Financial-Reconciliation/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.11-blue)
 ![duckdb](https://img.shields.io/badge/DuckDB-pipeline-yellow)
 ![aws](https://img.shields.io/badge/AWS-S3%20%C2%B7%20Glue%20%C2%B7%20Athena%20%C2%B7%20SNS-orange)
@@ -125,6 +125,8 @@ The app (`streamlit run src/review/streamlit_app.py`) opens on an overview of ev
 ## Quick start
 
 ```bash
+git clone https://github.com/rsm-sanekar/AI-Assisted-SEC-Financial-Reconciliation.git
+cd AI-Assisted-SEC-Financial-Reconciliation
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # SEC_USER_AGENT, LLM provider and key; optional LAKE_URI and alert topic

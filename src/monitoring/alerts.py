@@ -97,7 +97,7 @@ def candidate_alerts(con, rules: AlertRules | None = None, now: datetime | None 
 
 
 def format_message(alerts: list[dict]) -> str:
-    lines = [f"fin-recon-ai: {len(alerts)} new alert{'s' if len(alerts) != 1 else ''}"]
+    lines = [f"AI-Assisted SEC Financial Reconciliation: {len(alerts)} new alert{'s' if len(alerts) != 1 else ''}"]
     for a in alerts:
         lines.append(f"[{a['severity']}] {a['title']}" + (f": {a['detail']}" if a["detail"] else ""))
     return "\n".join(lines)
@@ -106,9 +106,9 @@ def format_message(alerts: list[dict]) -> str:
 def subject_line(alerts: list[dict]) -> str:
     """Email subject: plain one-line text, under SNS's 100-character limit."""
     worst = min((a["severity"] for a in alerts), key=SEVERITY_ORDER.get)
-    s = f"fin-recon-ai: {len(alerts)} new alert{'s' if len(alerts) != 1 else ''} ({worst})"
+    s = f"AI-Assisted SEC Financial Reconciliation: {len(alerts)} new alert{'s' if len(alerts) != 1 else ''} ({worst})"
     if len(alerts) == 1:
-        s = f"fin-recon-ai [{worst}]: {alerts[0]['title']}"
+        s = f"AI-Assisted SEC Financial Reconciliation [{worst}]: {alerts[0]['title']}"
     return s.encode("ascii", "ignore").decode()[:99]
 
 

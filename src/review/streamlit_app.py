@@ -1,4 +1,4 @@
-"""fin-recon-ai app: overview, company drill-down, review queue, checks, peers, ontology, health, data, Ask.
+"""AI-Assisted SEC Financial Reconciliation app: overview, company drill-down, review queue, checks, peers, ontology, health, data, Ask.
 
 Run: streamlit run src/review/streamlit_app.py
 """
@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import streamlit as st  # noqa: E402
 
-st.set_page_config(page_title="fin-recon-ai", layout="wide")
+st.set_page_config(page_title="AI-Assisted SEC Financial Reconciliation", layout="wide")
 PAGES = Path(__file__).parent / "views"  # not "pages": Streamlit would auto-list that folder before the navigation loads
 from src.review.source import describe, refresh  # noqa: E402
 
