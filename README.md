@@ -123,7 +123,7 @@ The app (`streamlit run src/review/streamlit_app.py`) opens on an overview of ev
 | Infrastructure | Terraform (remote state in S3), IAM, SNS, AWS Budgets |
 | Orchestration | CLI, Airflow DAG (paused until switched on), Docker Compose |
 | App | Streamlit, Altair |
-| Quality | pytest (257 tests), GitHub Actions in three time zones, checkov, shellcheck |
+| Quality | pytest (258 tests), GitHub Actions in three time zones, checkov, shellcheck |
 
 ## Quick start
 
