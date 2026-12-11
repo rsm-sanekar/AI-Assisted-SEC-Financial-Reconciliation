@@ -141,7 +141,7 @@ streamlit run src/review/streamlit_app.py
 python -m src.cli ask "Which company had the highest operating margin in its latest 10-K?"
 ```
 
-Try it cheaply first with `--tickers TSLA,MSFT` or `extract --limit 1`. AWS setup is in [`infra/README.md`](infra/README.md).
+What you need: Python 3.11, a name and email for SEC's user agent (free), and an API key for the model (Anthropic or OpenAI, or any OpenAI-compatible endpoint through `LLM_BASE_URL`, including a model running on your own machine). AWS is optional: without `LAKE_URI` everything runs on the local DuckDB file. The example settings read 2 companies (Tesla and Microsoft, about 60 cents); set `LLM_TICKERS=ALL` for all 70 (about $20). The tests need no keys and no network: `python -m pytest -q`. AWS setup is in [`infra/README.md`](infra/README.md).
 
 ## Repository
 
