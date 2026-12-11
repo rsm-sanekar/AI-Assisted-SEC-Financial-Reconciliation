@@ -29,7 +29,12 @@ if not runs:
     st.info("No reconciliation results yet. Run the pipeline first.")
     st.stop()
 
-run_id = st.sidebar.selectbox("Run", runs)
+CURRENT = "Latest result for every filing"
+choice = st.sidebar.selectbox("Show", [CURRENT, *runs],
+                              help="The latest result for every filing and metric, or one pipeline run's results")
+scope = ("r.run_id IN (SELECT run_id FROM current_reconciliation_results c "
+         "WHERE c.accession = r.accession AND c.metric = r.metric)" if choice == CURRENT else "r.run_id = ?")
+params = [] if choice == CURRENT else [choice]
 only_pending = st.sidebar.checkbox("Only pending review", value=True)
 reviewer = st.sidebar.text_input("Reviewer", value="analyst")
 
@@ -45,17 +50,20 @@ JOIN filings f USING (accession)
 LEFT JOIN extracted_facts e ON e.accession = r.accession AND e.metric = r.metric AND e.run_id = r.run_id
 LEFT JOIN investigations i USING (reconciliation_id)
 LEFT JOIN xbrl_facts x ON x.accession = r.accession AND x.metric = r.metric
-WHERE r.run_id = ? AND r.needs_review
+WHERE """ + scope + """ AND r.needs_review
 """ + (" AND r.review_status = 'pending'" if only_pending else "") + " ORDER BY r.severity, r.ticker, r.metric"
-df = read(q, [run_id])
-value_fails = read("""SELECT accession, metric, check_name, explanation FROM validation_results
-                      WHERE run_id = ? AND status = 'fail' AND severity = 'error'""", [run_id])
-identity_fails = read("""SELECT accession, rule, lhs_value, rhs_value, difference, explanation FROM identity_checks
-                         WHERE run_id = ? AND status = 'fail' AND severity = 'error'""", [run_id])
+df = read(q, params)
+# checks that failed for the same filings and runs, shown with each row
+check_scope = ("v.run_id IN (SELECT run_id FROM current_reconciliation_results c WHERE c.accession = v.accession)"
+               if choice == CURRENT else "v.run_id = ?")
+value_fails = read(f"""SELECT accession, metric, check_name, explanation FROM validation_results v
+                       WHERE {check_scope} AND status = 'fail' AND severity = 'error'""", params)
+identity_fails = read(f"""SELECT accession, rule, lhs_value, rhs_value, difference, explanation FROM identity_checks v
+                          WHERE {check_scope} AND status = 'fail' AND severity = 'error'""", params)
 
 c1, c2, c3 = st.columns(3)
 if df.empty:
-    st.success("Nothing waiting for review in this run.")
+    st.success("Nothing waiting for review" + ("." if choice == CURRENT else " in this run."))
 c1.metric("Needs review", len(df))
 c2.metric("High severity", int((df["severity"] == "high").sum()) if len(df) else 0)
 c3.metric("Investigated (rules or agent)", int(df["cause"].notna().sum()) if len(df) else 0)
